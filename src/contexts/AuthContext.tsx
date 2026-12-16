@@ -10,6 +10,9 @@ export type SignUpOptions = {
   phone?: string;
   /** Idioma de preferencia elegido en el registro (obligatorio para usuarios generales). */
   language?: 'es' | 'en';
+  /** Paquete elegido (vip_495 | expedite_995): la cuenta queda pendiente hasta confirmar el pago por Zelle. */
+  plan?: 'vip_495' | 'expedite_995';
+  smsConsent?: boolean;
 };
 
 /** Aplica a la interfaz el idioma guardado en el perfil del usuario. */
@@ -249,6 +252,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             language,
             role: isAdmin ? 'admin' : 'pendiente',
             ...(phone ? { phone } : {}),
+            ...(options?.plan ? {
+              plan: options.plan, payment: 'zelle_pendiente', source: 'app',
+              sms_consent: Boolean(options.smsConsent),
+              sms_consent_at: options.smsConsent ? new Date().toISOString() : null,
+            } : {}),
           },
         },
       });

@@ -40,6 +40,9 @@ async function fetchContact(contactId: string): Promise<any | null> {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method" });
+  // 2026-12-16: el acceso ya no es gratis. Las cuentas solo se crean eligiendo un paquete (web o app)
+  // y se activan al confirmar el pago. Este formulario de acceso anticipado queda cerrado.
+  if (Deno.env.get("GHL_INVITE_OPEN") !== "1") return json(410, { error: "registro cerrado: elige un paquete en la web" });
   // deno-lint-ignore no-explicit-any
   let body: Record<string, any> = {};
   try { body = await req.json(); } catch { return json(400, { error: "json" }); }
