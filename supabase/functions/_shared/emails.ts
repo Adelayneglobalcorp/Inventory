@@ -202,10 +202,24 @@ export function financingClientEmail(lang: Lang, f: Financing) {
 
 // ---------- Avisos internos (siempre en español, para Adelayne) ----------
 
-function internal(title: string, intro: string, rows: [string, string][], cta?: { label: string; href: string }) {
+/** Botones de decisión para Adelayne: verde aprobar, rojo rechazar. La página pide confirmar antes de actuar. */
+function decisionButtons(url: string): string {
+  const sep = url.includes("?") ? "&" : "?";
+  const cell = (bg: string, label: string, href: string) =>
+    `<td align="center" bgcolor="${bg}" style="background-color:${bg};border-radius:8px;padding:15px 22px;">
+<a href="${esc(href)}" target="_blank" style="font-family:${FONT};font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#ffffff;text-decoration:none;display:inline-block;"><span style="color:#ffffff;text-decoration:none;">${label}</span></a></td>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>
+${cell("#16a34a", "&#10003;&nbsp;Aprobar pago", `${url}${sep}a=approve`)}
+<td width="12" style="width:12px;font-size:0;">&nbsp;</td>
+${cell("#dc2626", "&#10005;&nbsp;Rechazar", `${url}${sep}a=reject`)}
+</tr></table>
+<p style="margin:14px 0 0 0;text-align:center;font-family:${FONT};font-size:12.5px;line-height:1.6;color:${C.muted};">Se abre una página para confirmar. Nada cambia hasta que confirmes ahí.</p>`;
+}
+
+function internal(title: string, intro: string, rows: [string, string][], cta?: { label: string; href: string }, extra?: string) {
   return layout({
     lang: "es", banner: false, preheader: intro, eyebrow: "Aviso interno · Global 360", title,
-    body: p(intro) + dataTable(rows) + (cta ? spacer(24) + button(cta.label, cta.href) : ""),
+    body: p(intro) + dataTable(rows) + (cta ? spacer(24) + button(cta.label, cta.href) : "") + (extra ? spacer(24) + extra : ""),
     footerNote: "Notificación automática de la plataforma Global 360.",
   });
 }
@@ -416,13 +430,14 @@ export function adminVipNew(o: { name: string; email: string; phone?: string | n
       o.reminder ? `Pago ${P.short} aún pendiente` : `Nuevo registro ${P.short} · pago pendiente`,
       o.reminder
         ? "Esta persona se registró hace más de 3 días y su pago sigue sin confirmar. Si ya te envió el comprobante por WhatsApp, revísalo y aprueba su acceso."
-        : `Se registró con el ${P.name}. Cuando recibas su comprobante por WhatsApp (${VIP.whatsappLabel}) y lo veas en tu Zelle, aprueba su acceso con el botón.`,
+        : `Se registró con el ${P.name}. Cuando recibas su comprobante por WhatsApp (${VIP.whatsappLabel}) y lo veas en tu Zelle, aprueba su acceso con el botón verde.`,
       [
         ["Nombre", o.name || "—"], ["Correo", o.email], ["Teléfono", o.phone || "—"],
         ["Idioma", o.lang === "en" ? "English" : "Español"], ["Perfil", o.perfil || "—"],
         ["Paquete", `${P.name} · $${P.amount}`], ["Pago", "Zelle · pendiente de confirmar"],
       ],
-      { label: "Revisar y aprobar el pago", href: o.approveUrl },
+      undefined,
+      decisionButtons(o.approveUrl),
     ),
   };
 }
