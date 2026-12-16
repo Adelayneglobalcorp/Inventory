@@ -379,6 +379,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('🔄 Requesting password reset for:', email);
     try {
       const siteUrl = import.meta.env.VITE_SITE_URL || window.location.origin;
+      // Si el correo no tiene cuenta, se lo decimos a la persona en vez de mandarla a revisar su correo.
+      const { data: check } = await supabase.functions.invoke('account-check', { body: { email } });
+      if (check && check.exists === false) {
+        const e = new Error('no_account'); (e as any).code = 'no_account';
+        return { error: e };
+      }
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${siteUrl}/reset-password`,
       });

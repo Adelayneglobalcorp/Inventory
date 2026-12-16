@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { ArrowLeft, Mail, MailCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Mail, MailCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AuthShell, IconInput, goldButton, outlineButton } from '@/components/auth/AuthUI';
 
@@ -14,13 +14,17 @@ const ForgotPassword = () => {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [noAccount, setNoAccount] = useState('');
 
   const send = async () => {
     setLoading(true);
+    setNoAccount('');
     const { error } = await resetPassword(email);
     setLoading(false);
     if (error) {
-      toast.error(t('resetPassword.error') + error.message);
+      if ((error as any).code === 'no_account') { setNoAccount(email.trim()); setSent(false); return; }
+      const tooSoon = /security purposes|rate limit|after \d+ seconds/i.test(error.message) || (error as any).status === 429;
+      toast.error(tooSoon ? t('resetPassword.tooSoon') : t('resetPassword.error') + error.message);
       return;
     }
     setSent(true);
@@ -42,7 +46,14 @@ const ForgotPassword = () => {
           </div>
           <form onSubmit={handleSubmit} className="mt-7 space-y-4">
             <IconInput icon={Mail} id="email" type="email" autoComplete="email" placeholder={t('resetPassword.emailLabel')}
-              value={email} onChange={(e) => setEmail(e.target.value)} required />
+              value={email} onChange={(e) => { setEmail(e.target.value); setNoAccount(''); }} required />
+            {noAccount && (
+              <div role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 p-4 text-left">
+                <p className="flex items-center gap-2 font-semibold text-red-300"><AlertCircle className="h-5 w-5 shrink-0" />{t('resetPassword.noAccountTitle')}</p>
+                <p className="mt-1 text-sm text-white/80">{t('resetPassword.noAccountText', { email: noAccount })}</p>
+                <a href="https://global.buycash2day.com/#acceso" className="mt-3 inline-block text-sm font-semibold text-gold-400 hover:text-gold-300">{t('resetPassword.noAccountCta')} →</a>
+              </div>
+            )}
             <Button type="submit" disabled={loading} className={goldButton}>
               <Mail className="h-5 w-5" />
               {loading ? t('resetPassword.sending') : t('resetPassword.sendButton')}
