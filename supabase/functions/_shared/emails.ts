@@ -58,7 +58,7 @@ ${o.body}
 <td valign="middle" style="padding:0 14px 0 0;"><img src="${LOGO}" width="64" alt="Global 360" style="display:block;width:64px;height:auto;border:0;"></td>
 <td style="border-left:3px solid ${C.gold};padding:2px 0 2px 14px;font-family:${FONT};"><p style="margin:0;font-size:15px;line-height:1.5;color:${C.navy};font-weight:bold;">${team}</p><p style="margin:0;font-size:13px;line-height:1.5;color:${C.muted};">by Adelayne Global Corp</p></td>
 </tr></table></td></tr>
-<tr><td align="center" style="padding:20px 30px;background-color:${C.navy};font-family:${FONT};font-size:12px;line-height:1.7;color:${C.muted};">${esc(o.footerNote)}<br>Global 360 by Adelayne Global Corp &middot; Fort Lauderdale, FL &middot; <a href="mailto:info@buycash2day.com" style="color:${C.gold};text-decoration:none;">info@buycash2day.com</a></td></tr>
+<tr><td align="center" style="padding:20px 30px;background-color:${C.navy};font-family:${FONT};font-size:12px;line-height:1.7;color:${C.muted};">${esc(o.footerNote)}<br>Global 360 by Adelayne Global Corp &middot; PO Box 15762, Plantation, FL 33318 &middot; <a href="mailto:info@buycash2day.com" style="color:${C.gold};text-decoration:none;">info@buycash2day.com</a></td></tr>
 </table></td></tr></table></div>`;
 }
 
@@ -98,12 +98,12 @@ export function registrationEmail(lang: Lang, name: string, setPasswordLink?: st
   const s = setPasswordLink
     ? [
       { title: "Crea tu contraseña.", text: "Usa el botón de abajo; el enlace es personal y seguro." },
-      { title: "Ingresa al portal.", text: "Accede al inventario off-market, la calculadora, el project manager y el financiamiento." },
+      { title: "Ingresa al portal.", text: "Accede al inventario fuera del mercado, la calculadora, el gestor de proyectos y el financiamiento." },
       { title: "Explora durante 7 días.", text: "Tu periodo de evaluación no tiene ningún costo." },
     ]
     : [
       { title: "Ingresa al portal.", text: "Usa el correo y la contraseña que acabas de crear." },
-      { title: "Explora las herramientas.", text: "Inventario off-market, calculadora de inversión, project manager y acompañamiento en financiamiento." },
+      { title: "Explora las herramientas.", text: "Inventario fuera del mercado, calculadora de inversión, gestor de proyectos y acompañamiento en financiamiento." },
       { title: "Evalúa durante 7 días.", text: "Tu periodo de evaluación no tiene ningún costo." },
     ];
   return {
@@ -253,21 +253,33 @@ export const VIP = {
   approvePage: "https://global360.buycash2day.com/web-assets/aprobar-pago.html",
 };
 
-export function vipWhatsappLink(lang: Lang, email: string): string {
+/** Paquetes que se venden en el sitio web (metadata `plan` del registro). */
+export type PlanCode = "vip_495" | "expedite_995";
+export const PLANS: Record<PlanCode, { amount: number; name: string; short: string; tags: string[] }> = {
+  vip_495: { amount: 495, name: "VIP Investor Package", short: "VIP", tags: ["vip-investor"] },
+  expedite_995: { amount: 995, name: "Fix & Flip Expedited Package", short: "Fix & Flip Expedited", tags: ["expedite-package", "vip-investor"] },
+};
+export const isPlan = (v: unknown): v is PlanCode => v === "vip_495" || v === "expedite_995";
+/** Paquete de una orden: por su código o, en órdenes antiguas, por el monto. */
+export const planOf = (code: unknown, amount?: unknown): PlanCode =>
+  isPlan(code) ? code : Number(amount) === 995 ? "expedite_995" : "vip_495";
+
+export function vipWhatsappLink(lang: Lang, email: string, plan: PlanCode = "vip_495"): string {
+  const P = PLANS[plan];
   const text = lang === "en"
-    ? `Hi! I’m sending my Zelle payment receipt for the Global 360 VIP Investor Package ($${VIP.amount}). My account email: ${email}`
-    : `¡Hola! Envío mi comprobante de pago por Zelle del VIP Investor Package de Global 360 ($${VIP.amount}). Mi correo de registro: ${email}`;
+    ? `Hi! I’m sending my Zelle payment receipt for the Global 360 ${P.name} ($${P.amount}). My account email: ${email}`
+    : `¡Hola! Envío mi comprobante de pago por Zelle del ${P.name} de Global 360 ($${P.amount}). Mi correo de registro: ${email}`;
   return `https://wa.me/${VIP.whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
 /** Bloque de pago: QR + correo de Zelle + monto (estilo de la línea gráfica). */
-function zelleBox(lang: Lang): string {
+function zelleBox(lang: Lang, plan: PlanCode = "vip_495"): string {
   const en = lang === "en";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${C.navy};border-radius:14px;"><tr>
 <td width="170" valign="middle" align="center" style="padding:22px 0 22px 22px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;padding:8px;"><img src="${VIP.zelleQr}" width="140" alt="${en ? "Zelle QR code" : "Código QR de Zelle"}" style="display:block;width:140px;height:auto;border:0;"></td></tr></table></td>
 <td valign="middle" style="padding:22px 24px;font-family:${FONT};">
 <p style="margin:0 0 4px 0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${C.gold};font-weight:bold;">${en ? "Amount to pay" : "Monto a pagar"}</p>
-<p style="margin:0 0 16px 0;font-size:30px;line-height:1.1;color:#f3d488;font-weight:bold;">$${VIP.amount} USD</p>
+<p style="margin:0 0 16px 0;font-size:30px;line-height:1.1;color:#f3d488;font-weight:bold;">$${PLANS[plan].amount} USD</p>
 <p style="margin:0 0 4px 0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${C.gold};font-weight:bold;">${en ? "Zelle email" : "Correo de Zelle"}</p>
 <p style="margin:0;font-size:16px;color:#ffffff;font-weight:bold;word-break:break-all;">${VIP.zelleEmail}</p>
 </td></tr></table>`;
@@ -284,50 +296,58 @@ const VIP_INCLUDES: Record<Lang, string[]> = {
   es: ["Sesión estratégica privada 1 a 1 con Adelayne Prieto (60 min)", "Meditación de abundancia personalizada", "Acceso completo a Global 360 por 12 meses", "Bonus: reunión estratégica mensual"],
   en: ["Private 1-on-1 Investment Strategy Session with Adelayne Prieto (60 min)", "Personalized Abundance Meditation", "Full Global 360 platform access for 12 months", "Bonus: monthly strategic meeting"],
 };
+const EXPEDITE_INCLUDES: Record<Lang, string[]> = {
+  es: ["Todo el VIP Investor Package: sesión 1 a 1 con Adelayne, meditación de abundancia, Global 360 por 12 meses y reunión estratégica mensual", "Fix & Flip Expedited: evento exclusivo e inmersivo de 2 días con Adelayne Prieto", "Entradas a todos los eventos del año", "Todos los entrenamientos y cursos grabados de Wholesaling y adquisición"],
+  en: ["Everything in the VIP Investor Package: 1-on-1 session with Adelayne, abundance meditation, Global 360 for 12 months and the monthly strategy meeting", "Fix & Flip Expedited: an exclusive, immersive 2-day event with Adelayne Prieto", "All year-round event tickets", "All pre-recorded Wholesaling and acquisition trainings and courses"],
+};
+const includesOf = (plan: PlanCode, lang: Lang) => (plan === "expedite_995" ? EXPEDITE_INCLUDES : VIP_INCLUDES)[lang];
 
 /** Correo al registrarse con el paquete VIP (y recordatorios): instrucciones de pago por Zelle. */
-export function vipPaymentEmail(lang: Lang, name: string, email: string, reminder = false) {
+export function vipPaymentEmail(lang: Lang, name: string, email: string, reminder = false, plan: PlanCode = "vip_495") {
   const en = lang === "en";
+  const P = PLANS[plan];
   const firstRaw = (name || "").split(" ")[0] || (en ? "investor" : "inversionista");
   const first = esc(firstRaw);
   const s = en
     ? [
       { title: "Open Zelle", text: "in your bank's app and scan the QR code, or send to the Zelle email." },
-      { title: `Send $${VIP.amount}.`, text: "One-time payment for the VIP Investor Package." },
+      { title: `Send $${P.amount}.`, text: `One-time payment for the ${P.name}.` },
       { title: "Send us your receipt", text: `on WhatsApp to ${VIP.whatsappLabel}. As soon as we confirm it, your access arrives by email.` },
     ]
     : [
       { title: "Abre Zelle", text: "en la app de tu banco y escanea el código QR, o envía al correo de Zelle." },
-      { title: `Envía $${VIP.amount}.`, text: "Pago único del VIP Investor Package." },
+      { title: `Envía $${P.amount}.`, text: `Pago único del ${P.name}.` },
       { title: "Envíanos tu comprobante", text: `por WhatsApp al ${VIP.whatsappLabel}. En cuanto lo confirmamos, te llega tu acceso por correo.` },
     ];
-  const includes = VIP_INCLUDES[lang].map((t) => `<tr><td width="24" valign="top" style="padding:0 0 8px 0;color:${C.goldDark};font-family:${FONT};font-size:15px;font-weight:bold;">&#10003;</td><td style="padding:0 0 8px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.text};">${esc(t)}</td></tr>`).join("");
+  const includes = includesOf(plan, lang).map((t) => `<tr><td width="24" valign="top" style="padding:0 0 8px 0;color:${C.goldDark};font-family:${FONT};font-size:15px;font-weight:bold;">&#10003;</td><td style="padding:0 0 8px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.text};">${esc(t)}</td></tr>`).join("");
   const subject = reminder
-    ? (en ? `${firstRaw}, your Global 360 VIP access is waiting for your payment` : `${firstRaw}, tu acceso VIP a Global 360 espera tu pago`)
-    : (en ? "Your Global 360 VIP account is created — last step: your Zelle payment" : "Tu cuenta VIP de Global 360 está creada — último paso: tu pago por Zelle");
+    ? (en ? `${firstRaw}, your Global 360 ${P.short} access is waiting for your payment` : `${firstRaw}, tu acceso ${P.short} a Global 360 espera tu pago`)
+    : (en ? `Your Global 360 ${P.short} account is created — last step: your Zelle payment` : `Tu cuenta ${P.short} de Global 360 está creada — último paso: tu pago por Zelle`);
   const intro = reminder
-    ? (en ? "Your VIP Investor Package is reserved, but we haven't received your payment receipt yet. Complete it in two minutes:" : "Tu VIP Investor Package está reservado, pero aún no recibimos tu comprobante de pago. Complétalo en dos minutos:")
-    : (en ? "Your account is created. To activate your <strong style=\"color:#0b1730;\">VIP Investor Package</strong>, make your one-time Zelle payment:" : "Tu cuenta está creada. Para activar tu <strong style=\"color:#0b1730;\">VIP Investor Package</strong>, realiza tu pago único por Zelle:");
+    ? (en ? `Your ${P.name} is reserved, but we haven't received your payment receipt yet. Complete it in two minutes:` : `Tu ${P.name} está reservado, pero aún no recibimos tu comprobante de pago. Complétalo en dos minutos:`)
+    : (en ? `Your account is created. To activate your <strong style="color:#0b1730;">${P.name}</strong>, make your one-time Zelle payment:` : `Tu cuenta está creada. Para activar tu <strong style="color:#0b1730;">${P.name}</strong>, realiza tu pago único por Zelle:`);
   return {
     subject,
     html: layout({
       lang,
-      preheader: en ? `Pay $${VIP.amount} with Zelle and send your receipt on WhatsApp to activate your access.` : `Paga $${VIP.amount} por Zelle y envía tu comprobante por WhatsApp para activar tu acceso.`,
-      eyebrow: reminder ? (en ? "Reminder · VIP Investor Package" : "Recordatorio · VIP Investor Package") : "VIP Investor Package",
+      preheader: en ? `Pay $${P.amount} with Zelle and send your receipt on WhatsApp to activate your access.` : `Paga $${P.amount} por Zelle y envía tu comprobante por WhatsApp para activar tu acceso.`,
+      eyebrow: reminder ? (en ? `Reminder · ${P.name}` : `Recordatorio · ${P.name}`) : P.name,
       title: reminder ? (en ? `${first}, you're one step away` : `${first}, estás a un paso`) : (en ? `Welcome, ${first}` : `Bienvenido, ${first}`),
-      body: p(intro) + zelleBox(lang) + spacer(22) + steps(s, en ? "How to pay" : "Cómo pagar") + spacer() +
-        waButton(en ? "Send my receipt on WhatsApp" : "Enviar mi comprobante por WhatsApp", vipWhatsappLink(lang, email)) + spacer(26) +
+      body: p(intro) + zelleBox(lang, plan) + spacer(22) + steps(s, en ? "How to pay" : "Cómo pagar") + spacer() +
+        waButton(en ? "Send my receipt on WhatsApp" : "Enviar mi comprobante por WhatsApp", vipWhatsappLink(lang, email, plan)) + spacer(26) +
         p(`<strong style="color:#0b1730;">${en ? "Your package includes" : "Tu paquete incluye"}</strong>`) +
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${includes}</table>` + spacer(10) +
         p(en ? "You'll sign in with this email and the password you created. If you have any questions, simply reply to this email." : "Ingresarás con este correo y la contraseña que creaste. Si tienes alguna pregunta, simplemente responde a este correo."),
-      footerNote: en ? "You are receiving this email because you registered for the Global 360 VIP Investor Package." : "Recibes este correo porque te registraste en el VIP Investor Package de Global 360.",
+      footerNote: en ? `You are receiving this email because you registered for the Global 360 ${P.name}.` : `Recibes este correo porque te registraste en el ${P.name} de Global 360.`,
     }),
   };
 }
 
 /** Pago confirmado: acceso aprobado. */
-export function vipApprovedEmail(lang: Lang, name: string, accessUntil: Date, email: string) {
+export function vipApprovedEmail(lang: Lang, name: string, accessUntil: Date, email: string, plan: PlanCode = "vip_495") {
   const en = lang === "en";
+  const P = PLANS[plan];
+  const xp = plan === "expedite_995";
   const first = esc((name || "").split(" ")[0] || (en ? "investor" : "inversionista"));
   const until = accessUntil.toLocaleDateString(en ? "en-US" : "es-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/New_York" });
   const s = en
@@ -335,81 +355,86 @@ export function vipApprovedEmail(lang: Lang, name: string, accessUntil: Date, em
       { title: "Sign in to Global 360", text: "with your email and the password you created." },
       { title: "Explore the off-market inventory,", text: "the calculators, the Project Manager and financing." },
       { title: "Schedule your 1-on-1 session", text: `with Adelayne: reply to this email or write to us on WhatsApp at ${VIP.whatsappLabel}.` },
+      ...(xp ? [{ title: "Fix & Flip Expedited and trainings:", text: "we'll send you the date and venue of the 2-day event, your year-round event tickets and your access to the pre-recorded courses." }] : []),
     ]
     : [
       { title: "Ingresa a Global 360", text: "con tu correo y la contraseña que creaste." },
-      { title: "Explora el inventario off-market,", text: "las calculadoras, el Project Manager y el financiamiento." },
+      { title: "Explora el inventario fuera del mercado,", text: "las calculadoras, el gestor de proyectos y el financiamiento." },
       { title: "Agenda tu sesión 1 a 1", text: `con Adelayne: responde este correo o escríbenos por WhatsApp al ${VIP.whatsappLabel}.` },
+      ...(xp ? [{ title: "Fix & Flip Expedited y formación:", text: "te enviaremos la fecha y el lugar del evento de 2 días, tus entradas a los eventos del año y tu acceso a los cursos grabados." }] : []),
     ];
   return {
-    subject: en ? "Payment confirmed: your Global 360 VIP access is active" : "Pago confirmado: tu acceso VIP a Global 360 está activo",
+    subject: en ? `Payment confirmed: your Global 360 ${P.short} access is active` : `Pago confirmado: tu acceso ${P.short} a Global 360 está activo`,
     html: layout({
       lang,
       preheader: en ? "Your payment was confirmed. Sign in now." : "Confirmamos tu pago. Ingresa ahora.",
       eyebrow: en ? "Access approved" : "Acceso aprobado",
-      title: en ? `Welcome to Global 360 VIP, ${first}` : `Bienvenido a Global 360 VIP, ${first}`,
+      title: en ? `Welcome to Global 360 ${P.short}, ${first}` : `Bienvenido a Global 360 ${P.short}, ${first}`,
       body: p(en
-        ? `We confirmed your payment. Your <strong style="color:#0b1730;">VIP Investor Package</strong> is active until <strong style="color:#0b1730;">${esc(until)}</strong>.`
-        : `Confirmamos tu pago. Tu <strong style="color:#0b1730;">VIP Investor Package</strong> está activo hasta el <strong style="color:#0b1730;">${esc(until)}</strong>.`) +
+        ? `We confirmed your payment. Your <strong style="color:#0b1730;">${P.name}</strong> is active until <strong style="color:#0b1730;">${esc(until)}</strong>.`
+        : `Confirmamos tu pago. Tu <strong style="color:#0b1730;">${P.name}</strong> está activo hasta el <strong style="color:#0b1730;">${esc(until)}</strong>.`) +
         p(`<strong style="color:#0b1730;">${en ? "Your access details" : "Tus datos de acceso"}</strong>`) +
         dataTable([[en ? "Sign-in page" : "Página de ingreso", `${SITE_URL.replace(/^https?:\/\//, "")}/login`], [en ? "User" : "Usuario", email], [en ? "Password" : "Contraseña", en ? "The one you created when you signed up" : "La que creaste al registrarte"]]) + spacer(22) +
         steps(s, en ? "Next steps" : "Próximos pasos") + spacer() +
         button(en ? "Sign in to Global 360" : "Ingresar a Global 360", `${SITE_URL}/login`) + spacer(20) +
         p(en ? `Forgot your password? <a href="${SITE_URL}/forgot-password" style="color:#b8862d;font-weight:bold;">Create a new one here</a>.` : `¿Olvidaste tu contraseña? <a href="${SITE_URL}/forgot-password" style="color:#b8862d;font-weight:bold;">Crea una nueva aquí</a>.`),
-      footerNote: en ? "You are receiving this email because your Global 360 VIP payment was confirmed." : "Recibes este correo porque se confirmó tu pago del VIP de Global 360.",
+      footerNote: en ? `You are receiving this email because your Global 360 ${P.name} payment was confirmed.` : `Recibes este correo porque se confirmó tu pago del ${P.name} de Global 360.`,
     }),
   };
 }
 
 /** Pago no confirmado. */
-export function vipRejectedEmail(lang: Lang, name: string, email: string) {
+export function vipRejectedEmail(lang: Lang, name: string, email: string, plan: PlanCode = "vip_495") {
   const en = lang === "en";
+  const P = PLANS[plan];
   const first = esc((name || "").split(" ")[0] || (en ? "investor" : "inversionista"));
   return {
-    subject: en ? "We couldn't confirm your Global 360 VIP payment" : "No pudimos confirmar tu pago del VIP de Global 360",
+    subject: en ? `We couldn't confirm your Global 360 ${P.short} payment` : `No pudimos confirmar tu pago del ${P.short} de Global 360`,
     html: layout({
       lang,
       preheader: en ? "Write to us and we'll help you complete it." : "Escríbenos y te ayudamos a completarlo.",
-      eyebrow: "VIP Investor Package",
+      eyebrow: P.name,
       title: en ? `${first}, let's review your payment` : `${first}, revisemos tu pago`,
       body: p(en
-        ? "We couldn't confirm your Zelle payment for the VIP Investor Package. It may be a mismatch in the amount or the receipt."
-        : "No pudimos confirmar tu pago por Zelle del VIP Investor Package. Puede ser una diferencia en el monto o en el comprobante.") +
+        ? `We couldn't confirm your Zelle payment for the ${P.name}. It may be a mismatch in the amount or the receipt.`
+        : `No pudimos confirmar tu pago por Zelle del ${P.name}. Puede ser una diferencia en el monto o en el comprobante.`) +
         p(en ? "Write to us on WhatsApp with your receipt and we'll help you complete it." : "Escríbenos por WhatsApp con tu comprobante y te ayudamos a completarlo.") + spacer(10) +
-        waButton(en ? "Write on WhatsApp" : "Escribir por WhatsApp", vipWhatsappLink(lang, email)) + spacer(20),
-      footerNote: en ? "You are receiving this email because you registered for the Global 360 VIP Investor Package." : "Recibes este correo porque te registraste en el VIP Investor Package de Global 360.",
+        waButton(en ? "Write on WhatsApp" : "Escribir por WhatsApp", vipWhatsappLink(lang, email, plan)) + spacer(20),
+      footerNote: en ? `You are receiving this email because you registered for the Global 360 ${P.name}.` : `Recibes este correo porque te registraste en el ${P.name} de Global 360.`,
     }),
   };
 }
 
 /** Aviso interno: nuevo registro VIP (o recordatorio) con el enlace para aprobar/rechazar. */
-export function adminVipNew(o: { name: string; email: string; phone?: string | null; lang: Lang; perfil?: string | null; approveUrl: string; reminder?: boolean }) {
+export function adminVipNew(o: { name: string; email: string; phone?: string | null; lang: Lang; perfil?: string | null; approveUrl: string; reminder?: boolean; plan?: PlanCode }) {
+  const P = PLANS[o.plan ?? "vip_495"];
   return {
     subject: o.reminder
-      ? `Pago VIP aún pendiente: ${o.name || o.email} — $${VIP.amount}`
-      : `Nuevo registro VIP (pago Zelle pendiente): ${o.name || o.email} — $${VIP.amount}`,
+      ? `Pago ${P.short} aún pendiente: ${o.name || o.email} — $${P.amount}`
+      : `Nuevo registro ${P.short} (pago Zelle pendiente): ${o.name || o.email} — $${P.amount}`,
     html: internal(
-      o.reminder ? "Pago VIP aún pendiente" : "Nuevo registro VIP · pago pendiente",
+      o.reminder ? `Pago ${P.short} aún pendiente` : `Nuevo registro ${P.short} · pago pendiente`,
       o.reminder
         ? "Esta persona se registró hace más de 3 días y su pago sigue sin confirmar. Si ya te envió el comprobante por WhatsApp, revísalo y aprueba su acceso."
-        : `Se registró con el VIP Investor Package. Cuando recibas su comprobante por WhatsApp (${VIP.whatsappLabel}) y lo veas en tu Zelle, aprueba su acceso con el botón.`,
+        : `Se registró con el ${P.name}. Cuando recibas su comprobante por WhatsApp (${VIP.whatsappLabel}) y lo veas en tu Zelle, aprueba su acceso con el botón.`,
       [
         ["Nombre", o.name || "—"], ["Correo", o.email], ["Teléfono", o.phone || "—"],
         ["Idioma", o.lang === "en" ? "English" : "Español"], ["Perfil", o.perfil || "—"],
-        ["Paquete", `VIP Investor Package · $${VIP.amount}`], ["Pago", "Zelle · pendiente de confirmar"],
+        ["Paquete", `${P.name} · $${P.amount}`], ["Pago", "Zelle · pendiente de confirmar"],
       ],
       { label: "Revisar y aprobar el pago", href: o.approveUrl },
     ),
   };
 }
 
-export function adminVipDecision(o: { name: string; email: string; approved: boolean }) {
+export function adminVipDecision(o: { name: string; email: string; approved: boolean; plan?: PlanCode }) {
+  const P = PLANS[o.plan ?? "vip_495"];
   return {
-    subject: o.approved ? `✓ Acceso VIP aprobado: ${o.name || o.email}` : `Pago VIP rechazado: ${o.name || o.email}`,
+    subject: o.approved ? `✓ Acceso ${P.short} aprobado: ${o.name || o.email}` : `Pago ${P.short} rechazado: ${o.name || o.email}`,
     html: internal(
-      o.approved ? "Acceso VIP aprobado" : "Pago VIP rechazado",
+      o.approved ? `Acceso ${P.short} aprobado` : `Pago ${P.short} rechazado`,
       o.approved ? "Su cuenta quedó activa por 12 meses y ya recibió el correo con su acceso." : "Le enviamos un correo para que te escriba por WhatsApp y revisen el pago.",
-      [["Nombre", o.name || "—"], ["Correo", o.email]],
+      [["Nombre", o.name || "—"], ["Correo", o.email], ["Paquete", `${P.name} · $${P.amount}`]],
     ),
   };
 }

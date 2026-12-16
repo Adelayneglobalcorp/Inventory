@@ -8,7 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { addNote, addTags, GHL, notifyAdmin, removeTags, sendEmail, sendSms, setOpportunityStage, upsertContact, type Lang } from "../_shared/ghl.ts";
 import { vipSms } from "../_shared/sms.ts";
-import { adminVipDecision, VIP, vipApprovedEmail, vipRejectedEmail } from "../_shared/emails.ts";
+import { adminVipDecision, PLANS, planOf, VIP, vipApprovedEmail, vipRejectedEmail } from "../_shared/emails.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -32,7 +32,10 @@ Deno.serve(async (req) => {
 
   const { data: o } = await admin.from("vip_orders").select("*").eq("approve_token", t).maybeSingle();
   if (!o) return json(404, { error: "not_found" });
+  const plan = planOf(o.plan, o.amount);
+  const P = PLANS[plan];
   const info = {
+    plan, plan_name: P.name,
     name: o.full_name, email: o.email, phone: o.phone, lang: o.lang, amount: o.amount,
     status: o.status, created_at: o.created_at, decided_at: o.decided_at, access_until: o.access_until,
   };
@@ -62,14 +65,14 @@ Deno.serve(async (req) => {
       let warn: string | undefined;
       try {
         const contactId = o.contact_id ?? await upsertContact({ email: o.email, fullName: name, phone: o.phone, lang });
-        const mail = vipApprovedEmail(lang, name, until, o.email);
+        const mail = vipApprovedEmail(lang, name, until, o.email, plan);
         await sendEmail(contactId, mail.subject, mail.html);
-        if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.approved(lang, name, o.email));
-        await addTags(contactId, ["vip-pagado"]);
+        if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.approved(lang, name, o.email, plan));
+        await addTags(contactId, plan === "expedite_995" ? ["vip-pagado", "expedite-pagado"] : ["vip-pagado"]);
         await removeTags(contactId, ["vip-pago-pendiente"]).catch(() => undefined);
-        await setOpportunityStage(contactId, GHL.stages.cerrado, `Global 360 VIP · ${name || o.email}`, Number(o.amount) || VIP.amount);
-        await addNote(contactId, `✅ Pago VIP por Zelle confirmado ($${o.amount}). Acceso activo hasta ${until.toISOString().slice(0, 10)}.`);
-        const adm = adminVipDecision({ name, email: o.email, approved: true });
+        await setOpportunityStage(contactId, GHL.stages.cerrado, `Global 360 ${P.short} · ${name || o.email}`, Number(o.amount) || P.amount);
+        await addNote(contactId, `✅ Pago ${P.name} por Zelle confirmado ($${o.amount}). Acceso activo hasta ${until.toISOString().slice(0, 10)}.`);
+        const adm = adminVipDecision({ name, email: o.email, approved: true, plan });
         await notifyAdmin(adm.subject, adm.html).catch(() => undefined);
       } catch (e) {
         warn = "crm";
@@ -84,11 +87,11 @@ Deno.serve(async (req) => {
     const contactId = o.contact_id ?? await upsertContact({ email: o.email, fullName: name, phone: o.phone, lang });
     await addTags(contactId, ["vip-pago-rechazado"]);
     await removeTags(contactId, ["vip-pago-pendiente"]).catch(() => undefined);
-    await addNote(contactId, "❌ Pago VIP por Zelle no confirmado. Se le pidió escribir por WhatsApp con su comprobante.");
-    const mail = vipRejectedEmail(lang, name, o.email);
+    await addNote(contactId, `❌ Pago ${P.name} por Zelle no confirmado. Se le pidió escribir por WhatsApp con su comprobante.`);
+    const mail = vipRejectedEmail(lang, name, o.email, plan);
     await sendEmail(contactId, mail.subject, mail.html);
-    if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.rejected(lang));
-    const adm = adminVipDecision({ name, email: o.email, approved: false });
+    if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.rejected(lang, plan));
+    const adm = adminVipDecision({ name, email: o.email, approved: false, plan });
     await notifyAdmin(adm.subject, adm.html).catch(() => undefined);
     return json(200, { ok: true, order: { ...info, status: "rechazado", decided_at: nowIso } });
   } catch (e) {

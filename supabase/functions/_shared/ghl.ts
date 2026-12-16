@@ -110,7 +110,8 @@ export async function addNote(contactId: string, body: string): Promise<void> {
 }
 
 /** Crea u actualiza la oportunidad del contacto en el pipeline Inventory, sin retroceder de etapa. */
-export async function advanceOpportunity(contactId: string, stageId: string, name: string, monetaryValue?: number): Promise<void> {
+/** exact: para la compra de un paquete, la oportunidad toma el nombre y el valor del paquete aunque ya existiera. */
+export async function advanceOpportunity(contactId: string, stageId: string, name: string, monetaryValue?: number, exact = false): Promise<void> {
   const search = await ghl(
     `/opportunities/search?location_id=${GHL.locationId}&pipeline_id=${GHL.pipelineId}&contact_id=${contactId}&limit=1`,
   ).catch(() => null);
@@ -120,7 +121,10 @@ export async function advanceOpportunity(contactId: string, stageId: string, nam
     const to = STAGE_ORDER.indexOf(stageId);
     const update: Record<string, unknown> = {};
     if (to > from) update.pipelineStageId = stageId;
-    if (monetaryValue && monetaryValue > (current.monetaryValue ?? 0)) update.monetaryValue = monetaryValue;
+    if (exact) {
+      update.name = name;
+      if (monetaryValue) update.monetaryValue = monetaryValue;
+    } else if (monetaryValue && monetaryValue > (current.monetaryValue ?? 0)) update.monetaryValue = monetaryValue;
     if (Object.keys(update).length) {
       await ghl(`/opportunities/${current.id}`, { method: "PUT", body: JSON.stringify({ pipelineId: GHL.pipelineId, ...update }) });
     }

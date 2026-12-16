@@ -6,7 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { addNote, advanceOpportunity, GHL, notifyAdmin, notifyAdminSms, sendEmail, sendSms, upsertContact, type Lang } from "../_shared/ghl.ts";
 import { vipSms } from "../_shared/sms.ts";
-import { adminFinancing, adminInterest, adminNewUser, adminVipNew, financingClientEmail, money, registrationEmail, loanLabel, SITE_URL, VIP, vipPaymentEmail } from "../_shared/emails.ts";
+import { adminFinancing, adminInterest, adminNewUser, adminVipNew, financingClientEmail, money, registrationEmail, loanLabel, isPlan, PLANS, planOf, SITE_URL, VIP, vipPaymentEmail } from "../_shared/emails.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -45,8 +45,8 @@ async function ensureProfile(userId: string) {
   const user = au?.user;
   if (!profile && user) {
     const meta = user.user_metadata ?? {};
-    // Paquete VIP: queda pendiente hasta que se confirme el pago por Zelle.
-    const vip = meta.plan === "vip_495";
+    // Paquetes del sitio web (VIP $495 / Expedited $995): pendiente hasta que se confirme el pago por Zelle.
+    const vip = isPlan(meta.plan);
     const row = {
       id: user.id, email: user.email, full_name: meta.full_name ?? user.email?.split("@")[0],
       phone: meta.phone ?? null,
@@ -74,41 +74,44 @@ async function onRegistration(userId: string) {
   const PERFILES = ["Inversionista con capital", "Broker o agente inmobiliario", "Quiero empezar a invertir"];
   const perfil = PERFILES.includes(meta.perfil) ? String(meta.perfil) : null;
 
-  const vip = meta.plan === "vip_495";
+  const vip = isPlan(meta.plan);
+  let plan = planOf(meta.plan);
   // A2P: consentimiento explícito de SMS (casilla opcional del formulario, sin marcar por defecto).
   const smsConsent = meta.sms_consent === true;
   const contactId = await upsertContact({
     email: user.email, fullName: name, phone, lang, perfil,
-    tags: ["inventory-registrado", fromLanding || fromWeb ? "inventory-origen-landing" : "inventory-origen-app", ...(vip ? ["vip-investor", "vip-pago-pendiente"] : []), ...(smsConsent ? ["sms-consentimiento"] : [])],
+    tags: ["inventory-registrado", fromLanding || fromWeb ? "inventory-origen-landing" : "inventory-origen-app", ...(vip ? [...PLANS[plan].tags, "vip-pago-pendiente"] : []), ...(smsConsent ? ["sms-consentimiento"] : [])],
     source: fromWeb ? "Global 360 · Sitio web" : fromLanding ? "Global 360 · Landing" : "Global 360 · App",
   });
 
   // Paquete VIP (sitio web): orden pendiente + correo con el pago por Zelle + aviso a Adelayne con el enlace para aprobar.
   if (vip) {
     let { data: order } = await admin.from("vip_orders").select("*").eq("user_id", user.id).maybeSingle();
+    if (order) plan = planOf(order.plan, order.amount);
+    const P = PLANS[plan];
     if (!order) {
       const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       const ins = await admin.from("vip_orders").insert({
-        user_id: user.id, email: user.email, full_name: name, phone, lang, amount: VIP.amount, approve_token: token, contact_id: contactId,
+        user_id: user.id, email: user.email, full_name: name, phone, lang, plan, amount: P.amount, approve_token: token, contact_id: contactId,
         sms_consent: smsConsent, sms_consent_at: smsConsent ? (meta.sms_consent_at ?? new Date().toISOString()) : null,
       }).select("*").single();
       if (ins.error) throw new Error("vip_orders: " + ins.error.message);
       order = ins.data;
     }
-    await advanceOpportunity(contactId, GHL.stages.revision, `Global 360 VIP · ${name || user.email}`, VIP.amount);
-    await addNote(contactId, `⭐ Registro VIP Investor Package ($${VIP.amount}) desde el sitio web. Pago por Zelle pendiente de confirmar.` +
+    await advanceOpportunity(contactId, GHL.stages.revision, `Global 360 ${P.short} · ${name || user.email}`, P.amount, true);
+    await addNote(contactId, `⭐ Registro ${P.name} ($${P.amount}) desde el sitio web. Pago por Zelle pendiente de confirmar.` +
       (smsConsent
         ? `\n📱 Consentimiento SMS: SÍ — casilla marcada en global.buycash2day.com (${meta.sms_consent_at ?? new Date().toISOString()}).`
         : "\n📱 Consentimiento SMS: no (no se le envían SMS)."));
-    const mail = vipPaymentEmail(lang, name, user.email);
+    const mail = vipPaymentEmail(lang, name, user.email, false, plan);
     await sendEmail(contactId, mail.subject, mail.html);
     const approveUrl = `${VIP.approvePage}?t=${order.approve_token}`;
-    const adm = adminVipNew({ name, email: user.email, phone, lang, perfil, approveUrl });
+    const adm = adminVipNew({ name, email: user.email, phone, lang, perfil, approveUrl, plan });
     await notifyAdmin(adm.subject, adm.html);
     // SMS (se envían solo cuando VIP_SMS_ENABLED = "true", tras aprobar A2P).
-    const smsClient = phone && smsConsent ? await sendSms(contactId, vipSms.payment(lang, name)) : false;
-    const smsAdmin = await notifyAdminSms(vipSms.admin({ name, email: user.email, phone, approveUrl }));
-    return { contactId, vip: true, smsClient, smsAdmin };
+    const smsClient = phone && smsConsent ? await sendSms(contactId, vipSms.payment(lang, name, plan)) : false;
+    const smsAdmin = await notifyAdminSms(vipSms.admin({ name, email: user.email, phone, approveUrl, plan }));
+    return { contactId, vip: true, plan, smsClient, smsAdmin };
   }
   await advanceOpportunity(contactId, GHL.stages.registrado, `Global 360 · ${name || user.email}`);
 
@@ -191,15 +194,16 @@ async function onVipReminders() {
     const due = o.reminders_sent === 0 ? age >= 24 * 3600e3 : age >= 72 * 3600e3;
     if (!due) continue;
     const lang: Lang = o.lang === "en" ? "en" : "es";
+    const plan = planOf(o.plan, o.amount);
     const contactId = o.contact_id ?? await upsertContact({ email: o.email, fullName: o.full_name, phone: o.phone, lang });
-    const mail = vipPaymentEmail(lang, o.full_name ?? "", o.email, true);
+    const mail = vipPaymentEmail(lang, o.full_name ?? "", o.email, true, plan);
     await sendEmail(contactId, mail.subject, mail.html);
-    if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.reminder(lang, o.full_name ?? ""));
+    if (o.phone && o.sms_consent) await sendSms(contactId, vipSms.reminder(lang, o.full_name ?? "", plan));
     if (o.reminders_sent === 1) {
       const approveUrl = `${VIP.approvePage}?t=${o.approve_token}`;
-      const adm = adminVipNew({ name: o.full_name ?? "", email: o.email, phone: o.phone, lang, approveUrl, reminder: true });
+      const adm = adminVipNew({ name: o.full_name ?? "", email: o.email, phone: o.phone, lang, approveUrl, reminder: true, plan });
       await notifyAdmin(adm.subject, adm.html);
-      await notifyAdminSms(vipSms.admin({ name: o.full_name ?? "", email: o.email, phone: o.phone, approveUrl, reminder: true }));
+      await notifyAdminSms(vipSms.admin({ name: o.full_name ?? "", email: o.email, phone: o.phone, approveUrl, reminder: true, plan }));
     }
     await admin.from("vip_orders").update({ reminders_sent: o.reminders_sent + 1, contact_id: contactId }).eq("id", o.id);
     sent++;
