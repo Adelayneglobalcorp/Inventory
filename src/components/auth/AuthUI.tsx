@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 type Lang = 'es' | 'en';
 
 /** Selector ES | EN de la esquina superior. */
-export function LangPill() {
+export function LangPill({ onChange }: { onChange?: (lang: Lang) => void }) {
   const { i18n } = useTranslation();
   const current: Lang = i18n.resolvedLanguage === 'en' ? 'en' : 'es';
   return (
@@ -19,7 +19,7 @@ export function LangPill() {
           {i > 0 && <span className="mx-0.5 h-4 w-px bg-white/30" aria-hidden="true" />}
           <button
             type="button"
-            onClick={() => void i18n.changeLanguage(l)}
+            onClick={() => { void i18n.changeLanguage(l); onChange?.(l); }}
             aria-pressed={current === l}
             className={cn('rounded-full px-2.5 py-1 transition-colors', current === l ? 'text-gold-400' : 'text-white/80 hover:text-white')}
           >

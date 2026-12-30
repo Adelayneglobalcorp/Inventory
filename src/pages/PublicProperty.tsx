@@ -1,6 +1,6 @@
 // Página pública de una propiedad: solo vista, para personas sin acceso a la app.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Bath, BedDouble, CircleDollarSign, Images, Ruler, type LucideIcon } from 'lucide-react';
 import { LangPill } from '@/components/auth/AuthUI';
@@ -11,6 +11,7 @@ import { HeroImages, HeroProgress, useHeroSlides } from '@/components/public/Her
 import { PhotoGallery } from '@/components/public/PhotoGallery';
 import { Reveal } from '@/components/public/Reveal';
 import { FIGURES_DISCLAIMER } from '@/lib/disclaimer';
+import i18nInstance from '@/lib/i18n';
 import { getSharedContact, type PublicContact } from '@/lib/shareContact';
 import { expandRef, featuredPhotos, getPublicProperty, publicPropertyUrl, zoneOf, type PublicProperty as PublicPropertyData } from '@/lib/publicProperty';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,8 @@ const TYPE_KEY: Record<string, string> = {
 const Listing = ({ property, contact, shareRef }: { property: PublicPropertyData; contact: PublicContact | null; shareRef?: string }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage === 'es' ? 'es' : 'en';
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const zone = zoneOf(property);
   const photos = property.photos.length ? property.photos : ['/inventory-bg.png'];
   const heroPhotos = featuredPhotos(photos.length).hero.map((i) => photos[i]);
@@ -63,7 +66,8 @@ const Listing = ({ property, contact, shareRef }: { property: PublicPropertyData
           <div className="absolute inset-0 bg-gradient-to-t from-[#071226] via-[#071226]/25 via-55% to-[#071226]/55" />
           <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 sm:py-6">
             <img src="/global360-dark.png" alt="Global 360" className="h-14 w-auto drop-shadow-lg sm:h-16" />
-            <LangPill />
+            {/* El enlace sigue al idioma elegido, para que no se pierda al recargar o copiarlo */}
+            <LangPill onChange={(l) => navigate(pathname.replace(/^\/p\/[^/]+/, `/p/${l}`), { replace: true })} />
           </header>
           <div className="absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-5 pb-14 sm:px-8 sm:pb-20">
             <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -132,16 +136,17 @@ const Listing = ({ property, contact, shareRef }: { property: PublicPropertyData
 
 const PublicProperty = () => {
   const { id = '', lang: linkLang, ref: refCode = '' } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [property, setProperty] = useState<PublicPropertyData | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [contact, setContact] = useState<PublicContact | null>(null);
 
   // Idioma en que se compartió el enlace; la persona puede cambiarlo arriba.
   const ref = expandRef(refCode);
+  // Con la instancia global: la de useTranslation cambia con cada idioma y volvería a imponer el del enlace.
   useEffect(() => {
-    if (linkLang === 'es' || linkLang === 'en') void i18n.changeLanguage(linkLang);
-  }, [linkLang, i18n]);
+    if (linkLang === 'es' || linkLang === 'en') void i18nInstance.changeLanguage(linkLang);
+  }, [linkLang]);
 
   // Los enlaces se comparten en privado: que no aparezcan en buscadores.
   useEffect(() => {
