@@ -245,7 +245,7 @@ export const UserManagement: React.FC = () => {
             <Users className="w-6 h-6" />
             {t('admin.users.title')}
           </h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted-foreground">
             {t('admin.users.subtitle')}
           </p>
         </div>

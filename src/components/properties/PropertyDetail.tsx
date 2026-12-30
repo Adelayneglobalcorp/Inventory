@@ -1,8 +1,9 @@
 import type { Property } from '@/types/property';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { BedDouble, Bath, Ruler, Calendar, DollarSign, TrendingUp, Home, MapPin, ChevronLeft, ChevronRight, Heart, Share2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { FileText, Heart, MapPin } from 'lucide-react';
+import { PhotoGallery } from '@/components/public/PhotoGallery';
+import { photosOf, STATUS_DOT } from '@/lib/propertyPhotos';
+import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePdfShare } from '@/hooks/usePdfShare';
@@ -10,12 +11,9 @@ import { addInterest, checkUserInterest, removeInterestByUserAndProperty } from 
 import { notifyLeadConnectorPropertyInterest } from '@/lib/propertyInterestWebhook';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-
-const statusConfig = {
-  available: { label: 'Available', className: 'bg-emerald-500/10 text-emerald-600' },
-  on_sale: { label: 'On Sale', className: 'bg-amber-500/10 text-amber-600' },
-  sold: { label: 'Sold', className: 'bg-red-500/10 text-red-600' },
-};
+import { WhatsAppGlyph } from '@/components/icons/WhatsAppGlyph';
+import { ShareWhatsAppButton } from '@/components/properties/ShareWhatsAppButton';
+import { FiguresDisclaimer } from '@/components/properties/FiguresDisclaimer';
 
 interface PropertyDetailProps {
   property: Property | null;
@@ -31,7 +29,7 @@ const PropertyDetail = ({ property, open, onClose, id, pureContent = false }: Pr
     new Intl.NumberFormat(i18n.resolvedLanguage === 'es' ? 'es-US' : 'en-US', {
       style: 'currency', currency: 'USD', maximumFractionDigits: 0,
     }).format(n);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [viewer, setViewer] = useState<number | null>(null);
   const [isAddingInterest, setIsAddingInterest] = useState(false);
   const { shareProperty, isGenerating } = usePdfShare();
   const [hasInterest, setHasInterest] = useState(false);
@@ -62,14 +60,6 @@ const PropertyDetail = ({ property, open, onClose, id, pureContent = false }: Pr
 
   // Retornar null si no hay propiedad, pero después de todos los hooks
   if (!property) return null;
-
-  const status = statusConfig[property.status];
-
-  // Obtener imágenes de la propiedad
-  const images = property?.property_images || [];
-  const hasImages = images.length > 0;
-  const currentImage = hasImages ? images[currentImageIndex] : null;
-  const imageUrl = currentImage?.url || property?.image_url || '/inventory-bg.png';
 
   // Manejar agregar/quitar interés (toggle)
   const handleToggleInterest = async () => {
@@ -114,213 +104,78 @@ const PropertyDetail = ({ property, open, onClose, id, pureContent = false }: Pr
     }
   };
 
-  const nextImage = () => {
-    if (hasImages) {
-      setCurrentImageIndex((prev) => (prev + 1) % images.length);
-    }
-  };
-
-  const prevImage = () => {
-    if (hasImages) {
-      setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
-    }
-  };
+  const statusLabel = { available: t('properties.list.status.available'), on_sale: t('properties.list.status.onSale'), sold: t('properties.list.status.sold') }[property.status];
+  const pending = t('properties.list.toConfirm');
+  const photos = photosOf(property);
+  const specs = [
+    { value: property.bedrooms ?? '—', label: t('properties.list.beds') },
+    { value: property.bathrooms ?? '—', label: t('properties.list.baths') },
+    { value: property.sqft ? property.sqft.toLocaleString('en-US') : '—', label: t('publicProperty.sqft') },
+    { value: property.year_built || '—', label: t('uiFixes.yearBuilt') },
+  ];
+  const figures = [
+    { label: t('properties.list.arv'), value: property.arv ? fmt(property.arv) : pending, tone: 'text-gold-300' },
+    { label: t('properties.list.labels.rent'), value: property.monthly_rent ? fmt(property.monthly_rent) : pending, tone: 'text-emerald-300' },
+    ...(property.sqft ? [{ label: t('publicProperty.perSqft'), value: fmt(property.price / property.sqft), tone: 'text-white' }] : []),
+  ];
+  const cta = 'flex h-14 w-full min-w-0 items-center justify-center gap-2.5 rounded-2xl px-3 text-[15px] font-bold transition duration-300 active:scale-[.98] disabled:opacity-60 [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0';
 
   const Content = (
-    <div className="flex flex-col" id={id || `property-detail-${property?.id}`}>
-      {/* Main Image Section */}
-      <div className="relative aspect-video w-full bg-black overflow-hidden group border-b border-border/50">
-        <img src={imageUrl} alt={currentImage?.alt_text || property.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        <Badge className={`absolute left-4 top-4 px-3 py-1 text-sm font-semibold backdrop-blur-md shadow-lg ${status.className}`}>
-          {property.status === 'available' ? t('properties.list.status.available') :
-            property.status === 'on_sale' ? t('properties.list.status.onSale') :
-              t('properties.list.status.sold')}
-        </Badge>
-
-        {/* Navigation Arrows */}
-        {hasImages && images.length > 1 && (
-          <div data-pdf-ignore="true">
-            <button
-              onClick={prevImage}
-              className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 text-white p-3 rounded-full backdrop-blur-md transition-all opacity-0 group-hover:opacity-100"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              onClick={nextImage}
-              className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 text-white p-3 rounded-full backdrop-blur-md transition-all opacity-0 group-hover:opacity-100"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 px-3 py-1.5 bg-black/30 backdrop-blur-md rounded-full">
-              {images.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentImageIndex(index)}
-                  className={`w-1.5 h-1.5 rounded-full transition-all ${index === currentImageIndex ? 'bg-white w-4' : 'bg-white/50'}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+    <div className="pp" id={id || `property-detail-${property.id}`}>
+      <div className="p-2 sm:p-4">
+        <PhotoGallery key={property.id} photos={photos} max={photos.length >= 3 ? 3 : photos.length} open={viewer} onOpenChange={setViewer} />
       </div>
 
-      {/* Thumbnails Grid Section */}
-      {hasImages && (
-        <div className="px-6 py-4 bg-muted/10 border-b border-border/50" data-pdf-ignore="true">
-          <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2 max-h-[180px] overflow-y-auto pr-2 scrollbar-thin">
-            {images.map((image, index) => (
-              <button
-                key={image.id}
-                onClick={() => setCurrentImageIndex(index)}
-                className={`aspect-square rounded-lg overflow-hidden border-2 transition-all duration-200 ${index === currentImageIndex
-                  ? 'border-primary ring-2 ring-primary/30 scale-95 shadow-lg'
-                  : 'border-transparent hover:border-primary/40 hover:scale-105'
-                  }`}
-              >
-                <img src={image.url} alt={image.alt_text} className="w-full h-full object-cover" />
-              </button>
+      <div className="grid gap-8 px-5 pb-8 pt-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 lg:pb-10">
+        <div className="min-w-0 space-y-9">
+          <header>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-1.5 text-sm font-semibold"><span className={cn('h-2 w-2 rounded-full', STATUS_DOT[property.status])} />{statusLabel}</p>
+            <h2 className="mt-4 break-words font-[Montserrat] text-3xl font-bold leading-[1.05] tracking-[-.035em] sm:text-[2.6rem]">{property.title}</h2>
+            <p className="mt-3 font-[Montserrat] text-4xl font-bold tracking-[-.04em] text-gold-300 lg:hidden">{fmt(property.price)}</p>
+            <p className="mt-3 flex items-start gap-2 text-muted-foreground sm:text-lg"><MapPin className="mt-1 h-4 w-4 shrink-0" /><span className="min-w-0">{property.address}, {property.city}, {property.state} {property.zip_code}{property.property_type ? ` · ${property.property_type}` : ''}</span></p>
+          </header>
+
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
+            {specs.map((s) => (
+              <div key={s.label} className="flex min-w-0 flex-col-reverse justify-end">
+                <dt className="mt-1.5 text-sm text-muted-foreground">{s.label}</dt>
+                <dd className="font-[Montserrat] text-4xl font-bold leading-none tracking-[-.04em]">{s.value}</dd>
+              </div>
             ))}
-          </div>
-        </div>
-      )}
+          </dl>
 
-      {/* Property Info Details Section */}
-      <div className="p-8 space-y-10">
-        {/* Main Info Section */}
-        <div className="px-6 py-8 space-y-8 flex-1">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 price-display">
-            <div className="space-y-2">
-              <h3 className="text-5xl font-black text-primary tracking-tighter font-[Montserrat]">{fmt(property.price)}</h3>
-              <p className="text-xl font-bold text-muted-foreground/80">{fmt(property.arv)} {t('properties.list.arv')}</p>
+          {property.description && (
+            <div>
+              <h3 className="text-xl font-bold tracking-tight">{t('admin.properties.form.fields.description')}</h3>
+              <p className="mt-3 max-w-[65ch] whitespace-pre-wrap break-words leading-relaxed text-slate-300">{property.description}</p>
             </div>
-            <Badge className={`px-4 py-1.5 text-xs font-black uppercase tracking-[0.2em] shadow-lg ${status.className}`}>
-              {property.status === 'available' ? t('properties.list.status.available') :
-                property.status === 'on_sale' ? t('properties.list.status.onSale') :
-                  t('properties.list.status.sold')}
-            </Badge>
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground/90 border-t border-border/40 pt-4">
-            {property.title}
-          </h2>
-        </div>
-
-        {/* Icons List - Matching user's request for "Full Info" */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-6 gap-x-8">
-          {/* Basic Specs */}
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors">
-              <BedDouble className="h-5 w-5 text-primary" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">
-              {property.bedrooms} {t('properties.list.beds')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors">
-              <Bath className="h-5 w-5 text-primary" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">
-              {property.bathrooms} {t('properties.list.baths')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors">
-              <Ruler className="h-5 w-5 text-primary" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">
-              {property.sqft} {t('properties.list.sqft')}²
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors">
-              <Calendar className="h-5 w-5 text-primary" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">{property.year_built}</span>
-          </div>
-
-          {/* Location */}
-          <div className="flex items-start gap-3 group lg:col-span-2">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors mt-0.5">
-              <MapPin className="h-5 w-5 text-primary" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-bold text-foreground/80 leading-tight">{property.address}</span>
-              <span className="text-sm font-medium text-muted-foreground">
-                {property.city}, {property.state} {property.zip_code}
-              </span>
-            </div>
-          </div>
-
-          {/* Financials Highlights */}
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors">
-              <DollarSign className="h-5 w-5 text-emerald-600" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">
-              {fmt(property.monthly_rent)} <span className="text-muted-foreground/60 font-medium">{t('properties.list.rent')}</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 group">
-            <div className="p-2.5 rounded-xl bg-muted/50 group-hover:bg-primary/10 transition-colors">
-              <Home className="h-5 w-5 text-primary" />
-            </div>
-            <span className="text-base font-bold text-foreground/80">{property.property_type}</span>
-          </div>
-        </div>
-
-        {/* Description Section */}
-        <div className="space-y-4 pt-6 border-t border-border/40">
-          <h4 className="text-2xl font-extrabold text-foreground">{t('admin.properties.form.fields.description')}</h4>
-          <p className="text-base text-muted-foreground leading-relaxed whitespace-pre-wrap font-medium">
-            {property.description}
-          </p>
-        </div>
-
-        {/* PDF ONLY GALLERY - Hidden in UI, visible in PDF */}
-        {hasImages && images.length > 1 && (
-          <div className="hidden pt-10 border-t border-border/40" data-pdf-only="true">
-            <h4 className="text-2xl font-extrabold text-foreground mb-6">{t('uiFixes.gallery')}</h4>
-            <div className="grid grid-cols-2 gap-4">
-              {images.slice(1).map((image, idx) => (
-                <div key={idx} className="aspect-video rounded-xl overflow-hidden border border-border/50">
-                  <img src={image.url} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Action Buttons Section */}
-        <div className="pt-8 pb-4 flex flex-col sm:flex-row gap-4 action-buttons" data-pdf-ignore="true">
-          {/* Share Button - Visible to everyone */}
-          <Button
-            variant="outline"
-            className="flex-1 gap-4 h-20 text-2xl font-black rounded-3xl border-2 border-primary/20 hover:bg-primary/5 transition-all hover:scale-[1.02] active:scale-95"
-            onClick={() => void shareProperty(property)}
-            disabled={isGenerating}
-          >
-            <Share2 className={`h-8 w-8 text-primary ${isGenerating ? 'animate-pulse' : ''}`} />
-            {isGenerating ? t('properties.list.actions.sharing') : t('properties.list.actions.share')}
-          </Button>
-
-          {/* Interest Button (only for users and available properties) */}
-          {user && user.role !== 'admin' && property.status === 'available' && (
-            <Button
-              variant={hasInterest ? "secondary" : "default"}
-              className={`flex-1 gap-4 h-20 text-2xl font-black rounded-3xl shadow-2xl transition-all hover:scale-[1.02] active:scale-95 ${!hasInterest ? 'gold-gradient' : 'bg-muted hover:bg-muted/80'}`}
-              onClick={handleToggleInterest}
-              disabled={isAddingInterest}
-            >
-              <Heart className={`h-8 w-8 transition-all ${hasInterest ? 'fill-red-500 text-red-500' : ''}`} />
-              {hasInterest ? t('properties.list.actions.removeInterest') : t('properties.list.actions.interest')}
-            </Button>
           )}
         </div>
+
+        <aside className="glass h-fit rounded-[1.75rem] p-5 sm:p-6 lg:sticky lg:top-6">
+          <p className="mb-5 hidden font-[Montserrat] text-4xl font-bold tracking-[-.04em] lg:block">{fmt(property.price)}</p>
+          <dl className="divide-y divide-white/[0.08] border-b border-white/[0.08] lg:border-t">
+            {figures.map((f) => (
+              <div key={f.label} className="flex items-center justify-between gap-4 py-3.5"><dt className="text-sm text-muted-foreground">{f.label}</dt><dd className={cn('text-right font-semibold', f.tone)}>{f.value}</dd></div>
+            ))}
+          </dl>
+          <div className="mt-5 grid gap-2.5">
+            {/* Interés: solo para usuarios y propiedades disponibles */}
+            {user && user.role !== 'admin' && property.status === 'available' && (
+              <button type="button" className={cn(cta, hasInterest ? 'bg-white/[0.08] hover:bg-white/[0.14]' : 'gold-gradient text-primary-foreground hover:brightness-110')} onClick={handleToggleInterest} disabled={isAddingInterest} aria-pressed={hasInterest}>
+                <Heart className={hasInterest ? 'fill-red-500 text-red-500' : ''} />{hasInterest ? t('properties.list.actions.removeInterest') : t('properties.list.actions.interest')}
+              </button>
+            )}
+            {/* WhatsApp: enlace público con datos generales, sin la dirección */}
+            <ShareWhatsAppButton property={property} className={cn(cta, 'bg-[#178a45] text-white hover:bg-[#1b9a4e]')}>
+              <WhatsAppGlyph />{t('publicProperty.shareWhatsApp')}
+            </ShareWhatsAppButton>
+            <button type="button" className={cn(cta, 'bg-white/[0.08] hover:bg-white/[0.14]')} onClick={() => void shareProperty(property)} disabled={isGenerating}>
+              <FileText className={isGenerating ? 'animate-pulse' : ''} />{isGenerating ? t('properties.list.actions.sharing') : t('properties.list.actions.share')}
+            </button>
+          </div>
+        </aside>
+        <div className="lg:col-span-2"><FiguresDisclaimer /></div>
       </div>
     </div>
   );
@@ -331,7 +186,8 @@ const PropertyDetail = ({ property, open, onClose, id, pureContent = false }: Pr
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl w-[95vw] max-h-[90vh] overflow-y-auto p-0 gap-0 border-0 shadow-2xl bg-card rounded-2xl">
+      <DialogContent aria-describedby={undefined} className="block h-dvh max-h-dvh w-screen max-w-6xl gap-0 overflow-y-auto overscroll-contain border-white/10 bg-background p-0 shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:w-[95vw] sm:rounded-[2rem] [&>button:last-child]:fixed [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:z-20 [&>button:last-child]:rounded-full [&>button:last-child]:!bg-[#071226]/80 [&>button:last-child]:p-3 [&>button:last-child]:!text-white [&>button:last-child]:opacity-100 sm:[&>button:last-child]:right-7 sm:[&>button:last-child]:top-7">
+        <DialogTitle className="sr-only">{property.title}</DialogTitle>
         {Content}
       </DialogContent>
     </Dialog >

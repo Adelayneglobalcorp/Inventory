@@ -192,7 +192,7 @@ export const deleteProperty = async (id: string): Promise<{ error: string | null
 export const uploadPropertyImage = async (file: File, propertyId: string): Promise<{ url: string | null; error: string | null }> => {
   try {
     const fileExt = file.name.split('.').pop();
-    const fileName = `${propertyId}/${Date.now()}.${fileExt}`;
+    const fileName = `${propertyId}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${fileExt}`;
     const filePath = `properties/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
@@ -212,9 +212,10 @@ export const uploadPropertyImage = async (file: File, propertyId: string): Promi
 };
 
 // Guardar imágenes de propiedad en la base de datos
-export const savePropertyImages = async (propertyId: string, images: { url: string; alt_text?: string }[]): Promise<{ error: string | null }> => {
+export const savePropertyImages = async (propertyId: string, images: { id?: string; url: string; alt_text?: string }[]): Promise<{ error: string | null }> => {
   try {
     const imagesToInsert = images.map((img, index) => ({
+      ...(img.id ? { id: img.id } : {}),
       property_id: propertyId,
       url: img.url,
       alt_text: img.alt_text || '',
@@ -226,6 +227,12 @@ export const savePropertyImages = async (propertyId: string, images: { url: stri
       .from('property_images')
       .insert(imagesToInsert);
 
+    // Ya se habían guardado en un intento anterior cuya respuesta se perdió: se actualizan, no se repiten.
+    if (error?.code === '23505' && images.every((img) => img.id)) {
+      const { error: upsertError } = await supabase.from('property_images').upsert(imagesToInsert);
+      if (upsertError) throw upsertError;
+      return { error: null };
+    }
     if (error) throw error;
     return { error: null };
   } catch (error: any) {

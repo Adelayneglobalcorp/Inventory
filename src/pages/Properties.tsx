@@ -17,11 +17,11 @@ const Properties = () => {
   };
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-7">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="font-[Montserrat] text-2xl font-bold">{portal('title', t('properties.title'))}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-lg mt-2">
             {portal('subtitle', t('properties.subtitle'))}
           </p>
         </div>

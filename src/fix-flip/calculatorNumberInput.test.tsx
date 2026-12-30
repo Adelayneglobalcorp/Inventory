@@ -5,7 +5,7 @@ import {
   displayCalculatorNumber,
   editingCalculatorNumber,
   parseCalculatorNumber,
-} from './calculatorNumberInput';
+} from './calculatorNumberFormat';
 
 describe('Fix & Flip calculator number entry', () => {
   it('shows blank empty/zero fields instead of fixed decimal zeroes', () => {

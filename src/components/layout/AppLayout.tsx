@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import Navbar from './Navbar';
@@ -12,6 +13,9 @@ const AppLayout = () => {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
   const wideMain = wideMainForPath(pathname);
+  const section = pathname.split('/')[1];
+  // Cada módulo empieza desde arriba
+  useEffect(() => { window.scrollTo(0, 0); }, [section]);
 
   if (loading) {
     return (
@@ -31,11 +35,11 @@ const AppLayout = () => {
       <main
         className={
           wideMain
-            ? 'mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 lg:px-7'
-            : 'mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:px-7'
+            ? 'mx-auto w-full max-w-[1600px] px-3 pb-32 pt-6 sm:px-5 md:pb-12 lg:px-7'
+            : 'mx-auto w-full max-w-7xl px-4 pb-32 pt-6 sm:px-5 md:pb-12 lg:px-7'
         }
       >
-        <Outlet />
+        <div key={section} className="page-enter"><Outlet /></div>
       </main>
     </div>
   );

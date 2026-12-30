@@ -6,6 +6,8 @@ const resources = {
     en: {
         translation: {
             "uiFixes": {
+                "allShort": "All",
+                "yearBuilt": "Year built",
                 "breadcrumbMore": "More",
                 "breadcrumbAria": "Breadcrumb",
                 "carouselPrevious": "Previous slide",
@@ -77,6 +79,7 @@ const resources = {
     "budgetSummary": "PM vs. Deal: {{estimated}}% estimated · Spending vs. Deal: {{spent}}%"
 },
             "nav": {
+                "more": "More",
                 "dashboard": "Dashboard",
                 "properties": "Inventory",
                 "calculator": "Calculator",
@@ -157,6 +160,10 @@ const resources = {
                 "invalidDetails": "Review the purchase price, down payment and credit score."
             },
             "dashboard": {
+                "latest": "Latest addition",
+                "seeAll": "See all",
+                "tools": "Your tools",
+                "inventoryStatus": "Inventory status",
                 "title": "My Investment Portfolio",
                 "subtitle": "Track your real estate opportunities",
                 "welcome": "Welcome back, {{name}}",
@@ -186,11 +193,59 @@ const resources = {
                     "roi": "Avg. Target ROI"
                 }
             },
+            "publicProperty": {
+                "shareWhatsApp": "Share on WhatsApp",
+                "messageTitle": "Investment opportunity in {{zone}}",
+                "messageLink": "See the photos and general information here:",
+                "eyebrow": "Investment opportunity",
+                "title": "Property in {{city}}",
+                "addressNote": "The exact address and the investment figures are only available to investors with access to Global 360.",
+                "access": "Request access",
+                "loading": "Loading property...",
+                "notFound": "This property is no longer available",
+                "notFoundText": "It may have been sold or removed from the inventory.",
+                "error": "We could not load the property. Check your connection and try again.",
+                "retry": "Try again",
+                "photo": "Photo {{n}}",
+                "allPhotos": "View all photos ({{count}})",
+                "play": "Play slideshow",
+                "pause": "Pause slideshow",
+                "sqft": "Square feet",
+                "perSqft": "Per square foot",
+                "talkTo": "Interested? Talk to {{name}}",
+                "talkToSender": "Interested? Talk to the person who shared it",
+                "wantMore": "Want the full details?",
+                "contactCta": "Contact",
+                "contact": {
+                    "dialogTitle": "Your contact details on the link",
+                    "dialogText": "Choose what people who open the link will see, so they can contact you directly.",
+                    "name": "Name",
+                    "phone": "Phone / WhatsApp",
+                    "email": "Email",
+                    "shown": "Visible",
+                    "hidden": "Hidden",
+                    "toggle": "Show {{field}}",
+                    "phoneHint": "Outside the U.S., include the country code. Example: +57 300 123 4567",
+                    "privacy": "Anyone with the link will be able to see the visible details. They are saved to your account and apply to every property you share, including links you already sent.",
+                    "needOne": "Show at least your phone or your email so people can contact you.",
+                    "badPhone": "Check the phone number: a digit may be missing or extra.",
+                    "badEmail": "Check the email address.",
+                    "submit": "Save and open WhatsApp",
+                    "saveError": "We could not save your details. Please try again.",
+                    "loadError": "We could not load your details. Check your connection and try again.",
+                    "byWhatsApp": "Message on WhatsApp",
+                    "askNote": "Ask this person for the exact address and the investment figures. These contact details were provided by the person sharing the link.",
+                    "hello": "Hi {{name}},",
+                    "helloNoName": "Hi,",
+                    "interested": "I saw the property in {{zone}} that you shared and I am interested."
+                }
+            },
             "properties": {
                 "title": "Global 360",
                 "subtitle": "Browse and manage the available real estate opportunities",
                 "list": {
                     "title": "Available Inventory",
+                    "toConfirm": "To be confirmed",
                     "total": "Total: {{count}} properties",
                     "loading": "Loading properties...",
                     "noProperties": "No properties matching your criteria",
@@ -212,9 +267,9 @@ const resources = {
                         "sold": "Sold"
                     },
                     "beds": "Beds",
-                    "bed": "Bed",
+                    "bed": "Beds",
                     "baths": "Baths",
-                    "bath": "Bath",
+                    "bath": "Baths",
                     "sqft": "Sqft",
                     "labels": {
                         "rent": "Monthly Rent"
@@ -223,6 +278,9 @@ const resources = {
                         "view": "View Details",
                         "interest": "I'm Interested",
                         "removeInterest": "Remove Interest",
+                        "interestShort": "Interest",
+                        "edit": "Edit",
+                        "delete": "Delete",
                         "share": "Share PDF",
                         "sharing": "Generating...",
                         "pdfGenerating": "Generating PDF report...",
@@ -363,7 +421,37 @@ const resources = {
                             "update": "Update Property",
                             "create": "Create Property",
                             "uploadDesktop": "Upload from Desktop",
-                            "uploadDropbox": "Upload from Dropbox"
+                            "uploadDropbox": "Upload from Dropbox",
+                            "makePrimary": "Make primary",
+                            "next": "Next step: {{step}}",
+                            "back": "Back",
+                            "pending": "{{count}} pending"
+                        },
+                        "save": {
+                            "photos": "Uploading photos {{done}}/{{total}}…",
+                            "photosFailed": "{{failed}} of {{total}} photos could not be uploaded, so the property was not published. Check your connection and save again: only the missing photos will be uploaded.",
+                            "photosFailedEdit": "{{failed}} of {{total}} photos could not be uploaded, so your changes were not saved. Check your connection and save again: only the missing photos will be uploaded.",
+                            "linkFailed": "The property was saved, but its photos are not linked yet. Do not close this form: save again to finish. It will not be duplicated."
+                        },
+                        "pending": {
+                            "later": "Pending — you can publish now and complete these later (highlighted in amber):",
+                            "calc": "Pending data",
+                            "required": "Before saving, complete: {{fields}}"
+                        },
+                        "import": {
+                            "title": "Import from WhatsApp",
+                            "hint": "Paste the full message (text + Dropbox link). The form and the photos fill in automatically.",
+                            "placeholder": "1424 NW 2nd Ave, Fort Lauderdale, FL 33311\n3 Beds | 2 Baths | 1,358 sf\n...\nAsking: $339,990\nhttps://www.dropbox.com/scl/fo/...",
+                            "button": "Import property",
+                            "reading": "Reading message...",
+                            "downloading": "Downloading photos from Dropbox... {{done}} of {{total}} MB",
+                            "processing": "Preparing photos... {{done}} of {{total}}",
+                            "done": "Done: {{filled}} fields filled and {{photos}} photos loaded. Review everything before saving.",
+                            "doneNoPhotos": "Done: {{filled}} fields filled. The message has no Dropbox link, so no photos were loaded.",
+                            "missing": "Missing — please complete (highlighted in red):",
+                            "skipped": "Not loaded: {{files}}",
+                            "photosError": "The data was filled, but the photos could not be downloaded from Dropbox. Check that the folder is public, or upload them by hand.",
+                            "nothing": "No property data was recognized in the message. Check that it includes the address line (street, city, ST 12345)."
                         }
                     }
                 },
@@ -533,6 +621,8 @@ const resources = {
     es: {
         translation: {
             "uiFixes": {
+                "allShort": "Todas",
+                "yearBuilt": "Año",
                 "breadcrumbMore": "Más opciones",
                 "breadcrumbAria": "Ruta de navegación",
                 "carouselPrevious": "Diapositiva anterior",
@@ -604,6 +694,7 @@ const resources = {
     "budgetSummary": "Presupuesto del proyecto frente a la operación: {{estimated}}% estimado · Gastos frente a la operación: {{spent}}%"
 },
             "nav": {
+                "more": "Más",
                 "dashboard": "Panel de control",
                 "properties": "Inventario",
                 "calculator": "Calculadora",
@@ -684,6 +775,10 @@ const resources = {
                 "invalidDetails": "Revisa el precio de compra, el pago inicial y el puntaje de crédito."
             },
             "dashboard": {
+                "latest": "Recién llegada",
+                "seeAll": "Ver todo",
+                "tools": "Tus herramientas",
+                "inventoryStatus": "Estado del inventario",
                 "title": "Mi Portafolio de Inversión",
                 "subtitle": "Sigue tus oportunidades inmobiliarias",
                 "welcome": "Bienvenido, {{name}}",
@@ -713,10 +808,58 @@ const resources = {
                     "roi": "ROI Objetivo Prom."
                 }
             },
+            "publicProperty": {
+                "shareWhatsApp": "Compartir por WhatsApp",
+                "messageTitle": "Oportunidad de inversión en {{zone}}",
+                "messageLink": "Mira las fotos y la información general aquí:",
+                "eyebrow": "Oportunidad de inversión",
+                "title": "Propiedad en {{city}}",
+                "addressNote": "La dirección exacta y las cifras de inversión solo están disponibles para inversionistas con acceso a Global 360.",
+                "access": "Solicitar acceso",
+                "loading": "Cargando propiedad...",
+                "notFound": "Esta propiedad ya no está disponible",
+                "notFoundText": "Es posible que se haya vendido o retirado del inventario.",
+                "error": "No pudimos cargar la propiedad. Revisa tu conexión e inténtalo de nuevo.",
+                "retry": "Reintentar",
+                "photo": "Foto {{n}}",
+                "allPhotos": "Ver todas las fotos ({{count}})",
+                "play": "Reproducir fotos",
+                "pause": "Pausar fotos",
+                "sqft": "Pies cuadrados",
+                "perSqft": "Por pie cuadrado",
+                "talkTo": "¿Te interesa? Habla con {{name}}",
+                "talkToSender": "¿Te interesa? Habla con quien te la compartió",
+                "wantMore": "¿Quieres ver todos los detalles?",
+                "contactCta": "Contactar",
+                "contact": {
+                    "dialogTitle": "Tus datos de contacto en el enlace",
+                    "dialogText": "Elige qué verá quien abra el enlace, para que te contacte directamente a ti.",
+                    "name": "Nombre",
+                    "phone": "Teléfono / WhatsApp",
+                    "email": "Correo",
+                    "shown": "Visible",
+                    "hidden": "Oculto",
+                    "toggle": "Mostrar {{field}}",
+                    "phoneHint": "Fuera de EE. UU., incluye el código de país. Ejemplo: +57 300 123 4567",
+                    "privacy": "Cualquier persona con el enlace podrá ver los datos visibles. Quedan guardados en tu cuenta y aplican a todas las propiedades que compartas, también a los enlaces que ya enviaste.",
+                    "needOne": "Muestra al menos tu teléfono o tu correo para que puedan contactarte.",
+                    "badPhone": "Revisa el teléfono: puede faltar o sobrar un dígito.",
+                    "badEmail": "Revisa el correo.",
+                    "submit": "Guardar y abrir WhatsApp",
+                    "saveError": "No pudimos guardar tus datos. Inténtalo de nuevo.",
+                    "loadError": "No pudimos cargar tus datos. Revisa tu conexión e inténtalo de nuevo.",
+                    "byWhatsApp": "Escribir por WhatsApp",
+                    "askNote": "Pídele a esta persona la dirección exacta y las cifras de inversión. Los datos de contacto los puso quien comparte el enlace.",
+                    "hello": "Hola {{name}},",
+                    "helloNoName": "Hola,",
+                    "interested": "vi la propiedad en {{zone}} que compartiste y me interesa."
+                }
+            },
             "properties": {
                 "title": "Global 360",
                 "subtitle": "Explora y gestiona las oportunidades inmobiliarias disponibles",
                 "list": {
+                    "toConfirm": "Por confirmar",
                     "title": "Inventario Disponible",
                     "total": "Total: {{count}} propiedades",
                     "loading": "Cargando propiedades...",
@@ -739,9 +882,9 @@ const resources = {
                         "sold": "Vendida"
                     },
                     "beds": "Habitaciones",
-                    "bed": "Habitacion",
+                    "bed": "Hab.",
                     "baths": "Baños",
-                    "bath": "Baño",
+                    "bath": "Baños",
                     "sqft": "Pies Cuadrados",
                     "labels": {
                         "rent": "Renta Mensual"
@@ -750,6 +893,9 @@ const resources = {
                         "view": "Ver Detalles",
                         "interest": "Me Interesa",
                         "removeInterest": "Quitar Interés",
+                        "interestShort": "Interés",
+                        "edit": "Editar",
+                        "delete": "Eliminar",
                         "share": "Compartir PDF",
                         "sharing": "Generando...",
                         "pdfGenerating": "Generando reporte PDF...",
@@ -890,7 +1036,37 @@ const resources = {
                             "update": "Actualizar Propiedad",
                             "create": "Crear Propiedad",
                             "uploadDesktop": "Cargar desde el escritorio",
-                            "uploadDropbox": "Cargar desde Dropbox"
+                            "uploadDropbox": "Cargar desde Dropbox",
+                            "makePrimary": "Hacer principal",
+                            "next": "Siguiente paso: {{step}}",
+                            "back": "Atrás",
+                            "pending": "{{count}} pendientes"
+                        },
+                        "save": {
+                            "photos": "Subiendo fotos {{done}}/{{total}}…",
+                            "photosFailed": "No se pudieron subir {{failed}} de {{total}} fotos, así que la propiedad no se publicó. Revisa tu conexión y vuelve a guardar: solo se subirán las que faltan.",
+                            "photosFailedEdit": "No se pudieron subir {{failed}} de {{total}} fotos, así que tus cambios no se guardaron. Revisa tu conexión y vuelve a guardar: solo se subirán las que faltan.",
+                            "linkFailed": "La propiedad se guardó, pero sus fotos aún no quedaron enlazadas. No cierres este formulario: vuelve a guardar para terminar. No se duplicará."
+                        },
+                        "pending": {
+                            "later": "Pendientes — puedes publicar ya y completarlos después (resaltados en ámbar):",
+                            "calc": "Faltan datos",
+                            "required": "Antes de guardar, completa: {{fields}}"
+                        },
+                        "import": {
+                            "title": "Importar desde WhatsApp",
+                            "hint": "Pega el mensaje completo (texto + link de Dropbox). El formulario y las fotos se llenan solos.",
+                            "placeholder": "1424 NW 2nd Ave, Fort Lauderdale, FL 33311\n3 Beds | 2 Baths | 1,358 sf\n...\nAsking: $339,990\nhttps://www.dropbox.com/scl/fo/...",
+                            "button": "Importar propiedad",
+                            "reading": "Leyendo el mensaje...",
+                            "downloading": "Bajando fotos de Dropbox... {{done}} de {{total}} MB",
+                            "processing": "Preparando fotos... {{done}} de {{total}}",
+                            "done": "Listo: {{filled}} campos llenos y {{photos}} fotos cargadas. Revisa todo antes de guardar.",
+                            "doneNoPhotos": "Listo: {{filled}} campos llenos. El mensaje no trae link de Dropbox, así que no se cargaron fotos.",
+                            "missing": "Faltan — complétalos (resaltados en rojo):",
+                            "skipped": "No se cargaron: {{files}}",
+                            "photosError": "Los datos se llenaron, pero no se pudieron bajar las fotos de Dropbox. Revisa que la carpeta sea pública o súbelas a mano.",
+                            "nothing": "No se reconocieron datos de la propiedad en el mensaje. Revisa que traiga la línea de dirección (calle, ciudad, ST 12345)."
                         }
                     }
                 },

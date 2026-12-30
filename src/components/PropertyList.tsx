@@ -1,14 +1,12 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { getProperties, deleteProperty, updateProperty } from '@/lib/properties';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, MapPin, BedDouble, Bath, Square, Eye, Edit, Trash2, Heart, Users, Search, Share2 } from 'lucide-react';
+import { Building2, Heart, Search } from 'lucide-react';
 import type { Property } from '@/types/property';
 import { toast } from 'sonner';
 import { usePdfShare } from '@/hooks/usePdfShare';
@@ -17,6 +15,12 @@ import { addInterest, checkUserInterest, getUserInterests, removeInterestByUserA
 import { notifyLeadConnectorPropertyInterest } from '@/lib/propertyInterestWebhook';
 import { useTranslation } from 'react-i18next';
 import { Slider } from '@/components/ui/slider';
+import { FiguresDisclaimer } from '@/components/properties/FiguresDisclaimer';
+import { Reveal } from '@/components/public/Reveal';
+import { InventoryCard } from '@/components/properties/InventoryCard';
+
+// Tope del filtro de precio: en el máximo no se oculta ninguna propiedad
+const MAX_PRICE = 5000000;
 
 interface PropertyListProps {
   onEdit?: (property: Property) => void;
@@ -37,7 +41,7 @@ export const PropertyList = forwardRef<
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('newest');
-  const [priceRange, setPriceRange] = useState<number[]>([0, 1000000]);
+  const [priceRange, setPriceRange] = useState<number[]>([0, MAX_PRICE]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [propertyToDelete, setPropertyToDelete] = useState<Property | null>(null);
   const [interestsDialogOpen, setInterestsDialogOpen] = useState(false);
@@ -186,7 +190,7 @@ export const PropertyList = forwardRef<
       property.city.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || property.status === statusFilter;
-    const matchesPrice = property.price >= priceRange[0] && property.price <= priceRange[1];
+    const matchesPrice = property.price >= priceRange[0] && (priceRange[1] >= MAX_PRICE || property.price <= priceRange[1]);
 
     return matchesSearch && matchesStatus && matchesPrice;
   }).sort((a, b) => {
@@ -200,24 +204,6 @@ export const PropertyList = forwardRef<
     return 0;
   });
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'available': return 'bg-green-500';
-      case 'on_sale': return 'bg-yellow-500';
-      case 'sold': return 'bg-red-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'available': return t('properties.list.status.available');
-      case 'on_sale': return t('properties.list.status.onSale');
-      case 'sold': return t('properties.list.status.sold');
-      default: return status;
-    }
-  };
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat(i18n.resolvedLanguage === 'es' ? 'es-US' : 'en-US', {
       style: 'currency',
@@ -226,99 +212,78 @@ export const PropertyList = forwardRef<
     }).format(amount);
   };
 
+  const statusTabs = [
+    { value: 'all', label: t('uiFixes.allShort'), count: properties.length },
+    { value: 'available', label: t('properties.list.filters.available'), count: properties.filter((p) => p.status === 'available').length },
+    { value: 'on_sale', label: t('properties.list.filters.onSale'), count: properties.filter((p) => p.status === 'on_sale').length },
+    { value: 'sold', label: t('properties.list.filters.sold'), count: properties.filter((p) => p.status === 'sold').length },
+  ];
+
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="text-lg">{t('properties.list.loading')}</div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-4 sm:gap-6" role="status" aria-label={t('properties.list.loading')}>
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[30rem] animate-pulse rounded-[1.75rem] bg-white/[0.06]" />)}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <Building2 className="w-6 h-6" />
-            {t('properties.list.title')}
-          </h2>
-          <p className="text-sm text-gray-600">
-            {t('properties.list.total', { count: filteredProperties.length })}
-          </p>
-        </div>
-      </div>
-
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      {/* Filtros */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('properties.list.filters.title')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-6">
-            <div className="flex gap-4 flex-wrap">
-              <div className="flex-1 min-w-[200px]">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                  <Input
-                    placeholder={t('properties.list.filters.searchPlaceholder')}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-              <div className="min-w-[150px]">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t('properties.list.filters.status')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('properties.list.filters.all')}</SelectItem>
-                    <SelectItem value="available">{t('properties.list.filters.available')}</SelectItem>
-                    <SelectItem value="on_sale">{t('properties.list.filters.onSale')}</SelectItem>
-                    <SelectItem value="sold">{t('properties.list.filters.sold')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="min-w-[170px]">
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t('uiFixes.sortBy')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="newest">{t('uiFixes.sortNewest')}</SelectItem>
-                    <SelectItem value="price_asc">{t('uiFixes.sortLow')}</SelectItem>
-                    <SelectItem value="price_desc">{t('uiFixes.sortHigh')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-4 max-w-xl">
-              <div className="flex justify-between items-center text-sm font-medium">
-                <span className="text-muted-foreground">{t('uiFixes.priceRange')}</span>
-                <span className="text-primary font-bold">
-                  {formatCurrency(priceRange[0])} - {formatCurrency(priceRange[1])}
-                </span>
-              </div>
-              <Slider
-                min={0}
-                max={5000000}
-                step={10000}
-                value={priceRange}
-                onValueChange={(val) => setPriceRange(val)}
-                className="cursor-pointer"
-              />
-            </div>
+      {/* Búsqueda y filtros en una sola pieza */}
+      <div className="glass space-y-4 rounded-[1.75rem] p-3 sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder={t('properties.list.filters.searchPlaceholder')}
+              aria-label={t('properties.list.filters.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-14 rounded-2xl border-white/10 bg-background/50 pl-14 text-base"
+            />
           </div>
-        </CardContent>
-      </Card>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger aria-label={t('uiFixes.sortBy')} className="h-14 rounded-2xl border-white/10 bg-background/50 px-5 lg:w-56">
+              <SelectValue placeholder={t('uiFixes.sortBy')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">{t('uiFixes.sortNewest')}</SelectItem>
+              <SelectItem value="price_asc">{t('uiFixes.sortLow')}</SelectItem>
+              <SelectItem value="price_desc">{t('uiFixes.sortHigh')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div role="group" aria-label={t('properties.list.filters.status')} className="grid grid-cols-2 gap-1.5 sm:flex">
+            {statusTabs.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => setStatusFilter(s.value)}
+                aria-pressed={statusFilter === s.value}
+                className={`flex min-h-11 items-center justify-between gap-2.5 rounded-full px-4 text-sm font-semibold transition duration-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${statusFilter === s.value ? 'bg-white text-[#0b1730]' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}`}
+              >
+                {s.label}<span className="tabular-nums opacity-70">{s.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="w-full space-y-3 px-1 pb-1 lg:max-w-sm">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">{t('uiFixes.priceRange')}</span>
+              <span className="font-semibold tabular-nums">{formatCurrency(priceRange[0])} – {formatCurrency(priceRange[1])}{priceRange[1] >= MAX_PRICE && '+'}</span>
+            </div>
+            <Slider min={0} max={MAX_PRICE} step={10000} value={priceRange} onValueChange={(val) => setPriceRange(val)} className="cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <p className="px-1 text-sm text-muted-foreground" aria-live="polite">{t('properties.list.total', { count: filteredProperties.length })}</p>
 
       {/* Grid de Tarjetas de Propiedades */}
       <div className="space-y-4">
@@ -328,213 +293,29 @@ export const PropertyList = forwardRef<
             <p className="text-muted-foreground font-medium">{t('properties.list.noProperties')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-            {filteredProperties.map((property) => {
-              const mainImage = property.property_images?.find(img => img.is_primary)?.url ||
-                property.property_images?.[0]?.url ||
-                property.image_url ||
-                '/inventory-bg.png';
-
-              return (
-                <Card key={property.id} id={`property-card-${property.id}`} className="group overflow-hidden border-0 shadow-sm hover:shadow-2xl transition-all duration-500 rounded-3xl bg-card/50 backdrop-blur-sm">
-                  {/* Imagen de la propiedad */}
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={mainImage}
-                      alt={property.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-
-                    {/* Overlay Gradients */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent opacity-40" />
-
-                    {/* Badge / Selector de estado */}
-                    <div className="absolute top-4 right-4 z-10 w-36 flex justify-end">
-                      {showAdminActions && role === 'admin' ? (
-                        <Select 
-                          value={property.status} 
-                          onValueChange={(val) => handleQuickStatusUpdate(property.id, val)}
-                        >
-                          <SelectTrigger className={`h-8 border-0 shadow-lg text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md focus:ring-0 ${
-                            property.status === 'available' ? 'bg-emerald-500/90' :
-                            property.status === 'on_sale' ? 'bg-amber-500/90' :
-                            'bg-red-500/90'
-                          }`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="available">{t('properties.list.status.available')}</SelectItem>
-                            <SelectItem value="on_sale">{t('properties.list.status.onSale')}</SelectItem>
-                            <SelectItem value="sold">{t('properties.list.status.sold')}</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Badge className={`px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-lg border-0 backdrop-blur-md ${property.status === 'available' ? 'bg-emerald-500/90 text-white' :
-                          property.status === 'on_sale' ? 'bg-amber-500/90 text-white' :
-                            'bg-red-500/90 text-white'
-                          }`}>
-                          {getStatusText(property.status)}
-                        </Badge>
-                      )}
-                    </div>
-
-
-                    {/* Price Tag Overlay */}
-                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
-                      <div className="text-white">
-                        <p className="text-2xl font-black font-[Montserrat] leading-none drop-shadow-md">
-                          {formatCurrency(property.price)}
-                        </p>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-80 drop-shadow-sm">
-                          {t('properties.list.sqft')}: {property.sqft}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Contenido de la tarjeta */}
-                  <CardContent className="p-6 space-y-5">
-                    {/* Título y ubicación */}
-                    <div className="space-y-1">
-                      <h3 className="font-extrabold text-xl leading-snug line-clamp-1 group-hover:text-primary transition-colors">
-                        {property.title}
-                      </h3>
-                      <div className="flex items-center gap-1.5 text-muted-foreground">
-                        <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                        <p className="text-xs font-medium line-clamp-1">
-                          {property.address}, {property.city}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Características Grid */}
-                    <div className="grid grid-cols-3 gap-2 py-4 border-y border-border/50">
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="flex items-center gap-1.5 text-primary">
-                          <BedDouble className="w-4 h-4" />
-                          <span className="text-sm font-bold">{property.bedrooms}</span>
-                        </div>
-                        <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground/70">{t('properties.list.bed')}</span>
-                      </div>
-                      <div className="flex flex-col items-center gap-1 border-x border-border/50 px-2">
-                        <div className="flex items-center gap-1.5 text-primary">
-                          <Bath className="w-4 h-4" />
-                          <span className="text-sm font-bold">{property.bathrooms}</span>
-                        </div>
-                        <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground/70">{t('properties.list.bath')}</span>
-                      </div>
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="flex items-center gap-1.5 text-primary">
-                          <Square className="w-4 h-4" />
-                          <span className="text-sm font-bold">{property.sqft}</span>
-                        </div>
-                        <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground/70">ft²</span>
-                      </div>
-                    </div>
-
-                    {/* Rent & ARV Highlights */}
-                    <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider">
-                      <div className="space-y-0.5">
-                        <span className="text-muted-foreground/60">{t('properties.list.labels.rent')}</span>
-                        <p className="text-sm font-black text-emerald-600">{formatCurrency(property.monthly_rent)} {t('uiFixes.perMonth')}</p>
-                      </div>
-                      <div className="text-right space-y-0.5">
-                        <span className="text-muted-foreground/60">ARV</span>
-                        <p className="text-sm font-black text-primary">{formatCurrency(property.arv)}</p>
-                      </div>
-                    </div>
-
-                    {/* Botones de acción */}
-                    <div className="flex items-center gap-1 pt-2">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="flex-shrink-0 px-2.5 h-11 rounded-xl font-bold shadow-md gold-gradient transition-all hover:shadow-xl active:scale-95 text-xs"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          onView?.(property);
-                        }}
-                      >
-                        <Eye className="w-4 h-4 mr-1.5" />
-                        {t('properties.list.actions.view')}
-                      </Button>
-
-                      {/* Botón de compartir - Para todos */}
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-11 w-11 flex-shrink-0 rounded-xl hover:bg-primary/5 hover:border-primary/20 transition-all group/share"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          void shareProperty(property);
-                        }}
-                        disabled={isGenerating}
-                      >
-                        <Share2 className={`w-5 h-5 text-muted-foreground group-hover/share:text-primary transition-all ${isGenerating ? 'animate-pulse' : ''}`} />
-                      </Button>
-
-                      {/* Botón de interés para usuarios */}
-                      {user && user.role !== 'admin' && property.status === 'available' && !adminMode && (
-                        <Button
-                          variant={userInterests.has(property.id) ? "secondary" : "outline"}
-                          size="icon"
-                          className={`h-11 w-11 flex-shrink-0 rounded-xl transition-all ${userInterests.has(property.id)
-                            ? 'bg-red-50 text-red-500 border-red-100 hover:bg-red-100'
-                            : 'hover:border-red-200 hover:bg-red-50 group/heart'
-                            }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            handleToggleInterest(property);
-                          }}
-                          disabled={loadingInterests.has(property.id)}
-                        >
-                          <Heart className={`w-5 h-5 transition-all ${userInterests.has(property.id)
-                            ? 'fill-current scale-110'
-                            : 'group-hover/heart:text-red-500 group-hover/heart:scale-110'
-                            }`} />
-                        </Button>
-                      )}
-
-                      {/* Botones de admin */}
-                      {showAdminActions && role === 'admin' && (
-                        <>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-11 w-11 flex-shrink-0 rounded-xl"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              onEdit?.(property);
-                            }}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            className="h-11 w-11 flex-shrink-0 rounded-xl shadow-lg shadow-red-500/10"
-                            onClick={(e) => {
-                              console.log('Delete button clicked for:', property.id);
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setPropertyToDelete(property);
-                              setTimeout(() => setDeleteDialogOpen(true), 0);
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-4 sm:gap-6">
+            <div className="col-span-full"><FiguresDisclaimer compact /></div>
+            {filteredProperties.map((property, i) => (
+              <Reveal key={property.id} delay={(i % 3) * 80} className="min-w-0">
+              <InventoryCard
+                property={property}
+                admin={showAdminActions && role === 'admin'}
+                canShowInterest={!!user && user.role !== 'admin' && property.status === 'available' && !adminMode}
+                interested={userInterests.has(property.id)}
+                interestLoading={loadingInterests.has(property.id)}
+                pdfLoading={isGenerating}
+                onView={() => onView?.(property)}
+                onSharePdf={() => void shareProperty(property)}
+                onToggleInterest={() => void handleToggleInterest(property)}
+                onEdit={() => onEdit?.(property)}
+                onDelete={() => {
+                  setPropertyToDelete(property);
+                  setTimeout(() => setDeleteDialogOpen(true), 0);
+                }}
+                onStatusChange={(status) => void handleQuickStatusUpdate(property.id, status)}
+              />
+              </Reveal>
+            ))}
           </div>
         )}
       </div>

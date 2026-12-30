@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import type { CalculatorNumberKind } from './calculatorNumberInput';
+import type { CalculatorNumberKind } from './calculatorNumberFormat';
 
 export type CalculatorNumberInputProps = ComponentProps<typeof Input> & {
   kind: CalculatorNumberKind;

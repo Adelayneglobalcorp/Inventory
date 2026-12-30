@@ -62,7 +62,7 @@ const PropertyCard = ({ property, onClick }: PropertyCardProps) => {
           <div className="flex items-center gap-1 text-sm">
             <DollarSign className="h-4 w-4 text-primary" />
             <span className="font-medium">ARV:</span>
-            <span className="font-semibold text-primary">{formatCurrency(property.arv)}</span>
+            <span className="font-semibold text-primary">{property.arv ? formatCurrency(property.arv) : t('properties.list.toConfirm')}</span>
           </div>
         </div>
       </CardContent>

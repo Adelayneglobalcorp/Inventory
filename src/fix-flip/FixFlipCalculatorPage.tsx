@@ -58,8 +58,9 @@ import type { FixFlipLanguage, FixFlipProject, UnderwritingInputs } from "./type
 import { loadProjects, saveProjects, syncCloudProjects, saveCloudProject } from "./storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { getProperties } from "@/lib/properties";
+import { FIGURES_DISCLAIMER } from "@/lib/disclaimer";
 import { usePortalContent } from "@/lib/portalContent";
-import { parseCalculatorNumber, displayCalculatorNumber, editingCalculatorNumber, type CalculatorNumberKind } from "./calculatorNumberInput";
+import { parseCalculatorNumber, displayCalculatorNumber, editingCalculatorNumber, type CalculatorNumberKind } from "./calculatorNumberFormat";
 import { CalculatorNumberInput } from "./CalculatorNumberInput";
 
 /** Campos numéricos del formulario (excl. texto y select). */
@@ -557,6 +558,15 @@ export default function FixFlipCalculatorPage() {
     toast.message(lang === "es" ? "Formulario reiniciado" : "Form reset");
   };
 
+  // Datos que la propiedad cargada no trae y el inversionista debe escribir.
+  const loadedProperty = inventoryProperties.find((p) => p.id === selectedInventoryId);
+  const missingInputs = loadedProperty
+    ? [
+        ...(!loadedProperty.arv && !inputs.arv ? ["arv"] : []),
+        ...(loadedProperty.rehab_cost == null && !inputs.rehabBudget ? ["rehabBudget"] : []),
+      ]
+    : [];
+
   const num = (
     key: NumericInputKey,
     label: string,
@@ -586,7 +596,7 @@ export default function FixFlipCalculatorPage() {
       <CalculatorNumberInput
         {...numInputProps(key)}
         onFocus={() => setLastField(String(key))}
-        className="bg-background"
+        className={missingInputs.includes(String(key)) ? "border-amber-500 ring-2 ring-amber-500/30" : "bg-background"}
       />
       {helper ? <p className="text-[11px] text-muted-foreground">{helper}</p> : null}
     </div>
@@ -683,6 +693,13 @@ export default function FixFlipCalculatorPage() {
                     </p>
                   </div>
                 </div>
+                {missingInputs.length > 0 && (
+                  <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
+                    {lang === "es" ? "Esta propiedad aún no trae: " : "This property does not include yet: "}
+                    <b>{missingInputs.map((k) => k === "arv" ? "ARV" : lang === "es" ? "costo de reparación" : "repair cost").join(", ")}</b>
+                    {lang === "es" ? ". Escribe tu propio estimado en los campos resaltados." : ". Enter your own estimate in the highlighted fields."}
+                  </p>
+                )}
                 {num("projectMonths", lang === "es" ? "Meses del proyecto" : "Project months")}
               </section>
 
@@ -1343,7 +1360,8 @@ export default function FixFlipCalculatorPage() {
       <p className="border-t border-border/60 pt-4 text-[11px] leading-relaxed text-muted-foreground">
         {lang === "es"
           ? "Aviso: Calculadora educativa. Las proyecciones dependen de los datos ingresados, no garantizan resultados ni constituyen asesoramiento de inversión. Verifica los supuestos y consulta a profesionales antes de invertir. Adelayne Global Corp no toma decisiones de inversión por el usuario."
-          : "Notice: Educational calculator. Estimates depend on user-provided data, do not guarantee outcomes, and are not investment advice. Verify assumptions and consult qualified professionals before investing. Adelayne Global Corp does not make investment decisions for users."}
+          : "Notice: Educational calculator. Estimates depend on user-provided data, do not guarantee outcomes, and are not investment advice. Verify assumptions and consult qualified professionals before investing. Adelayne Global Corp does not make investment decisions for users."}{" "}
+        {FIGURES_DISCLAIMER[lang === "es" ? "es" : "en"].variance}
       </p>
     </div>
   );

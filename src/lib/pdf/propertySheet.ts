@@ -1,6 +1,7 @@
 // Ficha de propiedad en PDF con diseño Global 360 (vectorial, A4).
 import { jsPDF } from 'jspdf';
 import type { Property } from '@/types/property';
+import { FIGURES_DISCLAIMER } from '@/lib/disclaimer';
 import {
   BRAND, CONTENT_W, FOOTER_Y, PAGE, type PdfLang,
   deliver, fill, font, footers, header, kvTable, loadImage, loadLogo, money, num, pill, section, stroke, tiles, today,
@@ -86,7 +87,7 @@ export async function buildPropertySheet(p: Property, lang: PdfLang): Promise<js
   // Indicadores clave
   y = tiles(doc, [
     { label: t.price, value: money(p.price, lang), accent: true },
-    { label: t.arv, value: money(p.arv, lang) },
+    { label: t.arv, value: money(p.arv || null, lang) },
     { label: t.roi, value: p.roi ? `${num(p.roi, lang)}%` : '—' },
     { label: p.monthly_rent && !p.rehab_cost ? t.rent : t.rehab, value: money(p.monthly_rent && !p.rehab_cost ? p.monthly_rent : p.rehab_cost, lang) },
   ], x, y, CONTENT_W);
@@ -150,6 +151,17 @@ export async function buildPropertySheet(p: Property, lang: PdfLang): Promise<js
     });
     y += gh + 8;
   }
+
+  // Aviso sobre cifras estimadas
+  const d = FIGURES_DISCLAIMER[lang];
+  font(doc, 7.6, false, BRAND.muted);
+  const notice = doc.splitTextToSize(`${d.variance} ${d.responsibility}`, CONTENT_W) as string[];
+  const noticeH = 7 + notice.length * 3.4;
+  if (y + noticeH > FOOTER_Y - 8) y = newPage();
+  y = section(doc, d.title, x, y + 1);
+  font(doc, 7.6, false, BRAND.muted);
+  notice.forEach((ln) => { doc.text(ln, x, y); y += 3.4; });
+  y += 4;
 
   // Llamado a la acción
   const ctaH = 24;

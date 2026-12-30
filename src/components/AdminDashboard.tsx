@@ -127,13 +127,13 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
             <Shield className="w-8 h-8 text-red-600" />
             {t('admin.title')}
           </h1>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             {t('admin.subtitle')}
           </p>
         </div>
@@ -143,7 +143,7 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-3xl bg-white/[0.06] p-1.5 md:grid-cols-5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:rounded-2xl [&>button]:leading-tight [&>button[data-state=active]]:bg-white [&>button[data-state=active]]:text-[#0b1730]">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4" />
             {t('admin.tabs.overview')}
@@ -160,14 +160,14 @@ export const AdminDashboard: React.FC = () => {
             <Heart className="w-4 h-4" />
             {t('admin.tabs.interests')}
           </TabsTrigger>
-          <TabsTrigger value="settings" className="flex items-center gap-2">
+          <TabsTrigger value="settings" className="col-span-2 md:col-span-1 flex items-center gap-2">
             <Settings className="h-4 w-4" />
             {t('uiFixes.portalSettings')}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{t('admin.stats.totalUsers')}</CardTitle>
@@ -269,7 +269,7 @@ export const AdminDashboard: React.FC = () => {
               <CardContent>
                 <div className="space-y-4">
                   {loading ? (
-                    <p className="text-sm text-gray-500">{t('admin.activity.loading')}</p>
+                    <p className="text-sm text-muted-foreground">{t('admin.activity.loading')}</p>
                   ) : recentActivity.length > 0 ? (
                     recentActivity.map((activity, index) => (
                       <div key={index} className="flex items-center space-x-4">
@@ -281,12 +281,12 @@ export const AdminDashboard: React.FC = () => {
                         ></div>
                         <div className="flex-1">
                           <p className="text-sm font-medium">{activity.title}</p>
-                          <p className="text-xs text-gray-500">{activity.time}</p>
+                          <p className="text-xs text-muted-foreground">{activity.time}</p>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <p className="text-sm text-gray-500">{t('admin.activity.empty')}</p>
+                    <p className="text-sm text-muted-foreground">{t('admin.activity.empty')}</p>
                   )}
                 </div>
               </CardContent>
@@ -300,10 +300,10 @@ export const AdminDashboard: React.FC = () => {
 
         <TabsContent value="properties">
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold">{t('admin.properties.title')}</h2>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {t('admin.properties.subtitle')}
                 </p>
               </div>
